@@ -14,7 +14,7 @@ from patra.numbers import check, numbers
 
 ABSTAIN_PATTERNS = [
     "ଦସ୍ତାବିଜରେ ନାହିଁ", "ଦସ୍ତାବିଜରେ ଉଲ୍ଲେଖ ନାହିଁ", "ଉଲ୍ଲେଖ କରାଯାଇନାହିଁ", "ଉଲ୍ଲେଖ ନାହିଁ", "ତଥ୍ୟ ନାହିଁ",
-    "not in the document", "not mentioned", "दस्तावेज़ में नहीं",
+    "not in the document", "not mentioned", "दस्तावेज़ में नहीं", "दस्तावेज में नहीं", "పత్రంలో లేదు", "పత్రంలో పేర్కొనబడలేదు",
 ]
 
 

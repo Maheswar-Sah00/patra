@@ -8,9 +8,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-ODIA_DIGITS = str.maketrans("୦୧୨୩୪୫୬୭୮୯", "0123456789")
+ODIA_DIGITS = str.maketrans("୦୧୨୩୪୫୬୭୮୯०१२३४५६७८९౦౧౨౩౪౫౬౭౮౯", "0123456789" * 3)  # Odia, Devanagari, Telugu
 # a number: digits with optional , or . separators (Odia or ASCII digits)
-_NUM = re.compile(r"[0-9୦-୯]+(?:[,.][0-9୦-୯]+)*")
+_NUM = re.compile(r"[0-9୦-୯०-९౦-౯]+(?:[,.][0-9୦-୯०-९౦-౯]+)*")
 
 
 def to_ascii(text: str) -> str:
@@ -46,7 +46,7 @@ class GateResult:
     answer_numbers: list[str] = field(default_factory=list)
 
 
-_LIST_MARKER = re.compile(r"(?m)^\s*(?:[-*•]\s*)?[0-9୦-୯]{1,2}[.)]\s+")
+_LIST_MARKER = re.compile(r"(?m)^\s*(?:[-*•]\s*)?[0-9୦-୯०-९౦-౯]{1,2}[.)]\s+")
 
 
 def strip_list_markers(text: str) -> str:

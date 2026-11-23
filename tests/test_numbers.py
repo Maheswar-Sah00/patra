@@ -41,3 +41,9 @@ def test_list_markers_ignored_but_facts_checked():
 
 def test_answer_without_numbers_passes():
     assert check("ଏହି ତଥ୍ୟ ଦିଆଯାଇଥିବା ଦସ୍ତାବିଜରେ ନାହିଁ।", "କିଛି ପାଠ").ok
+
+
+def test_devanagari_and_telugu_digits():
+    assert numbers("₹१९,०००") == ["19000"]
+    assert numbers("₹౧౯,౦౦౦") == ["19000"]
+    assert check("₹19,000", "राशि ₹१९,००० है").ok

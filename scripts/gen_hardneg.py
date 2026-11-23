@@ -66,7 +66,8 @@ def main():
     if raw_path.exists():
         for line in raw_path.open(encoding="utf-8"):
             r = json.loads(line)
-            done[r["doc_id"]] = r
+            if r.get("items"):  # failed/empty calls are retried
+                done[r["doc_id"]] = r
     todo = [d for d in docs if d["doc_id"] not in done]
     print(f"{len(docs)} excerpts, {len(done)} done, {len(todo)} to run", flush=True)
     c = Adaption()
@@ -78,8 +79,10 @@ def main():
                                    temperature=0.5, max_output_tokens=4000)
             items = parse_json(r.output_text)
         except Exception as e:  # noqa: BLE001
-            items = []
             print("err", str(e)[:120], flush=True)
+            if "429" in str(e):
+                time.sleep(60)
+            return {"doc_id": d["doc_id"], "items": []}  # not written: retried on the next run
         rec = {"doc_id": d["doc_id"], "items": items}
         with lock, raw_path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
@@ -90,7 +93,8 @@ def main():
     done = {}
     for line in raw_path.open(encoding="utf-8"):
         r = json.loads(line)
-        done[r["doc_id"]] = r
+        if r.get("items") or r["doc_id"] not in done:
+            done[r["doc_id"]] = r
     kept, dropped = [], {"not_odia": 0, "number_in_doc": 0, "empty": 0}
     for d in docs:
         for it in (done.get(d["doc_id"]) or {}).get("items", [])[:2]:

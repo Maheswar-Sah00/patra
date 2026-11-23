@@ -69,3 +69,10 @@ Honest notes on what Adaption did well and badly on our data. These go into the 
 - With the document in the prompt, frontier models rarely invent numbers on clean questions, and refuse **off-topic** questions perfectly (our original unanswerable questions were borrowed from unrelated releases).
 - **Fix:** *hard negatives*, i.e. same-topic, tempting questions the document does not answer (e.g. "How much monthly pension does the Madhu Babu Pension Yojana pay?" asked of a notice that only reports 5 lakh new beneficiaries). Generated for test (CMO + PIB, verified by native readers) and train.
 - glm-5.2 (validation): number errors 0.4 [0.0, 1.1] / 100, numeric accuracy 92.8 [89.3, 96.0], refusals 100, over-refusal 0.4; **median latency 59 s/answer** (long hidden reasoning) and 3/363 empty outputs even with an 8k-token budget.
+
+## 24 Nov 2026: Adaption Translate (Odia SFT set → Hindi + Telugu, 11,510 rows, 116 credits, ~21 min)
+- Translation also localised the instruction ("answer in Hindi…"), so the result is directly trainable.
+- Our gate audit (numbers vs translated document, numbers vs Odia original, refusal consistency):
+  - **Hindi: 5,724/5,755 kept (99.5%)**: 28 numbers changed vs Odia, 1 number not in translated doc, 2 refusals flipped.
+  - **Telugu: 5,658/5,755 kept (98.3%)**: 55 numbers changed, 18 numbers not in translated doc, 24 refusals flipped.
+- The gate now normalises Devanagari (०-९) and Telugu (౦-౯) digits too.
