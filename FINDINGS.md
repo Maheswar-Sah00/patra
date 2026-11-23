@@ -47,3 +47,14 @@ Honest notes on what Adaption did well and badly on our data. These go into the 
 - **prompt_rephrase rewrote 100% of citizen questions into persona tasks** ("Act as a skilled data analyst and government bulletin editor… write a press briefing"), with an injected persona ("senior Indian political journalist in New Delhi"). Unusable for a Q&A model, so the original questions were kept. Lesson: turn prompt_rephrase off for task-specific Q&A, or Blueprint the question style more strictly.
 - **Enhanced answers, audited by our gate: 5,055 kept (87.8%), 700 reverted (12.2%):** 315 answerable→refusal, 152 refusal→answer (an invented answer to an unanswerable question), 174 dropped the gold number, **59 introduced a number not in the document**. Kept answers are slightly fuller (median 93 vs 69 characters) and keep the numbers.
 - → Adaptive Data improves fluency, but a document-faithful task still needs a hard gate on its output; Patra's gate is that layer.
+
+## 24 Nov 2026: run 1 done (Qwen3.5-4B LoRA, original rows)
+- AutoScientist: 2 rounds, **best win rate 0.737** (target 0.7); LoRA r16/α32, lr 2e-5, 3 epochs, cosine; train loss 0.22 → 0.057, eval loss 0.091 → 0.069 (smooth, no overfitting).
+- **Training cost 0 credits** (balance unchanged across the whole run). In this challenge, credit use = data jobs + hosted inference.
+- The checkpoint download is a **zstd** tar despite the `.tgz` name (`tar -xzf` fails; use the zstandard package).
+- Win rate is Adaption's own judge on the training distribution (cf. Carson Rodrigues' audit); our external eval is the real measure.
+
+## 24 Nov 2026: CMO Odisha test questions + final annotation set
+- CMO pages (Sep–Nov, via Forge) → deepseek-v4-flash: 375 kept; 14 evidence not verbatim; **7 invented numbers caught**. Running total of generator answers with invented numbers removed by the gate: 19 (train) + 1 + 7 (test candidates) = **27**.
+- **Annotation set v2:** 300 rows = **120 CMO Odisha state notices (58 releases) + 180 PIB (98 releases)**, 75 not-in-document. A `source` column allows reporting the state-notice subset separately.
+- WCD Odisha circulars and guidelines (Subhadra, Mamata, MSPY): almost all Odia PDFs have **no text layer** (scans), so they are readable only through OCR/Forge.
