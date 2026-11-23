@@ -1,0 +1,8 @@
+adaption>=0.19
+python-dotenv
+requests
+beautifulsoup4
+lxml
+pypdf
+pytest
+indic-transliteration
