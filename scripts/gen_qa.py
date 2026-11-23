@@ -50,6 +50,10 @@ Read the DOCUMENT and write exactly 4 question-answer pairs in Odia (ଓଡ଼�
 Return ONLY a JSON array: [{"question": "...", "answer": "...", "evidence": "..."}, ...]"""
 
 
+INSTRUCTIONS_HI = (INSTRUCTIONS.replace("Odia-speaking", "Hindi-speaking").replace("in Odia (ଓଡ଼ିଆ script)", "in Hindi (Devanagari script)")
+                   .replace("simple spoken Odia", "simple spoken Hindi").replace("in simple Odia", "in simple Hindi"))
+
+
 def norm(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
@@ -75,13 +79,17 @@ MAX_TOKENS = 4000
 def generate(client: Adaption, model: str, doc: dict) -> dict:
     t0 = time.time()
     try:
-        r = client.responses.create(model=model, instructions=INSTRUCTIONS, input="DOCUMENT:\n" + doc["text"],
+        r = client.responses.create(model=model, instructions=INSTRUCTIONS_HI if CUR == "hi" else INSTRUCTIONS, input="DOCUMENT:\n" + doc["text"],
                                     temperature=0.4, max_output_tokens=MAX_TOKENS)
         raw = r.output_text
         usage = getattr(r, "usage", None)
     except Exception as e:  # noqa: BLE001
         return {"doc": doc, "pairs": [], "error": str(e)[:300], "secs": time.time() - t0}
     return {"doc": doc, "pairs": parse_json(raw), "raw": raw, "usage": str(usage), "secs": time.time() - t0}
+
+
+LANG = {"or": ("Odia (ଓଡ଼ିଆ script)", re.compile("[଀-୿]")), "hi": ("Hindi (Devanagari script)", re.compile("[ऀ-ॿ]"))}
+CUR = "or"
 
 
 def verify(doc: dict, p: dict) -> tuple[bool, str]:
@@ -93,8 +101,11 @@ def verify(doc: dict, p: dict) -> tuple[bool, str]:
     g = check(a, doc["text"])
     if not g.ok:
         return False, "unsupported_number:" + ",".join(g.unsupported)
-    if odia_ratio(q) < 0.6 or odia_ratio(a) < 0.6:
-        return False, "not_odia"
+    def ratio(t):
+        letters = [ch for ch in t if ch.isalpha()]
+        return len(LANG[CUR][1].findall(t)) / max(1, len(letters))
+    if ratio(q) < 0.6 or ratio(a) < 0.6:
+        return False, "wrong_script"
     return True, "ok"
 
 
@@ -121,13 +132,36 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--min-score", type=int, default=12)
-    ap.add_argument("--source", choices=["pib", "cmo"], default="pib")
+    ap.add_argument("--source", choices=["pib", "cmo", "pib_hi"], default="pib")
     ap.add_argument("--offset", type=int, default=0, help="skip this many excerpts after shuffling (disjoint slices)")
     ap.add_argument("--max-tokens", type=int, default=4000)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
+    global CUR
+    CUR = "hi" if a.source == "pib_hi" else "or"
 
-    if a.source == "cmo":
+    if a.source == "pib_hi":
+        import glob
+        from patra.data import parse_date
+        pool = []
+        for f in sorted(glob.glob("data/raw/pib_3_2/rel_*.jsonl")):
+            for line in open(f, encoding="utf-8"):
+                r = json.loads(line)
+                dt = parse_date(r.get("date"))
+                if not dt or (dt.strftime("%Y-%m-%d") >= "2026-09-01") != (a.split == "test") or len(r["body"]) < 500:
+                    continue
+                paras, cur, out = [p for p in r["body"].split(chr(10)) if p.strip()], [], []
+                for para in paras:
+                    if cur and len(chr(10).join(cur)) + len(para) > 2200:
+                        out.append(cur); cur = []
+                    cur.append(para)
+                if cur:
+                    out.append(cur)
+                for i, c in enumerate(out[:2]):
+                    pool.append({"doc_id": f"hi-{r['prid']}-{i}", "prid": "hi-" + r["prid"], "date": dt.strftime("%Y-%m-%d"),
+                                 "url": r["url"], "title": r.get("list_title", ""), "text": chr(10).join(c)})
+        pool = [c for c in pool if len(numbers(c["text"])) >= 4]
+    elif a.source == "cmo":
         pages = json.load(open("data/raw/cmo_pages.json", encoding="utf-8"))
         pool = [{"doc_id": f"cmo-{p['file']}-{p['page']}", "prid": "cmo-" + p["file"], "date": p["date"], "url": p["url"],
                  "title": p["title"], "text": (p["title"] + chr(10) + p["text"]).strip()}

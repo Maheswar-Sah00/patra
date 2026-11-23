@@ -81,3 +81,9 @@ Honest notes on what Adaption did well and badly on our data. These go into the 
 - qwen3.8-27b: refused 196/202 (97%); 6 answered, of which several are defensible partial answers; 1 contained a number not in the document.
 - glm-5.2: refused 125/126 (99%) so far.
 - **Implication for the claim:** with the document in the prompt, frontier models are already faithful. Patra's honest headline is *parity at a fraction of the cost*: a 4B open model, offline on a laptop CPU, matching frontier number accuracy and refusal rates in Odia, with seconds of latency (glm-5.2 median 59 s) and ~0 cost per answer. The contrasts are the base 4B model and **closed-book** answers (no document), which confidently invent facts (e.g. an "age limit of 21–35 years" for a scheme whose notice gives none).
+
+## 24 Nov 2026: Forge on 15 WCD Odisha documents (315 pages, 315 credits)
+- Listing titles were Odia, but **most contents are English** (≈344k Latin vs 49k Odia characters across Forge fields). Forge itself worked; the documents simply aren't Odia.
+- **Lesson:** sample the *content* language (first pages) before buying extraction for a batch; the portal's Odia titles are translations.
+- The 'figure' column was rejected as an image column on adapt (fixed by dropping it).
+- Opportunity, not pursued yet: many Odisha scheme circulars are English while citizens speak Odia, so "English notice → Odia answer" is a realistic Patra extension.
