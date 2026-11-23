@@ -76,3 +76,8 @@ Honest notes on what Adaption did well and badly on our data. These go into the 
   - **Hindi: 5,724/5,755 kept (99.5%)**: 28 numbers changed vs Odia, 1 number not in translated doc, 2 refusals flipped.
   - **Telugu: 5,658/5,755 kept (98.3%)**: 55 numbers changed, 18 numbers not in translated doc, 24 refusals flipped.
 - The gate now normalises Devanagari (०-९) and Telugu (౦-౯) digits too.
+
+## 24 Nov 2026: frontier models on HARD negatives (PIB test, partial)
+- qwen3.8-27b: refused 196/202 (97%); 6 answered, of which several are defensible partial answers; 1 contained a number not in the document.
+- glm-5.2: refused 125/126 (99%) so far.
+- **Implication for the claim:** with the document in the prompt, frontier models are already faithful. Patra's honest headline is *parity at a fraction of the cost*: a 4B open model, offline on a laptop CPU, matching frontier number accuracy and refusal rates in Odia, with seconds of latency (glm-5.2 median 59 s) and ~0 cost per answer. The contrasts are the base 4B model and **closed-book** answers (no document), which confidently invent facts (e.g. an "age limit of 21–35 years" for a scheme whose notice gives none).
