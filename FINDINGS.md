@@ -58,3 +58,13 @@ Honest notes on what Adaption did well and badly on our data. These go into the 
 - CMO pages (Sep–Nov, via Forge) → deepseek-v4-flash: 375 kept; 14 evidence not verbatim; **7 invented numbers caught**. Running total of generator answers with invented numbers removed by the gate: 19 (train) + 1 + 7 (test candidates) = **27**.
 - **Annotation set v2:** 300 rows = **120 CMO Odisha state notices (58 releases) + 180 PIB (98 releases)**, 75 not-in-document. A `source` column allows reporting the state-notice subset separately.
 - WCD Odisha circulars and guidelines (Subhadra, Mamata, MSPY): almost all Odia PDFs have **no text layer** (scans), so they are readable only through OCR/Forge.
+
+## 24 Nov 2026: validation baselines show "cross-document" refusal questions are too easy
+| Hosted model (validation, 363 items) | Number errors / 100 answers | Numeric accuracy | Correct refusals | Over-refusal |
+|---|---|---|---|---|
+| qwen3.8-27b | 1.1 [0.0, 2.4] | 90.1 [85.8, 93.7] | 100 | 0.0 |
+| gemma-4-31b-it* | 0.0 | 93.3 [89.6, 96.3] | 96.4 | 0.0 |
+| deepseek-v4-flash* | 1.1 [0.0, 2.5] | 91.0 [87.0, 94.5] | 100 | 0.4 |
+\* these two generated the training/validation questions, so their scores are biased upward.
+- With the document in the prompt, frontier models rarely invent numbers on clean questions, and refuse **off-topic** questions perfectly (our original unanswerable questions were borrowed from unrelated releases).
+- **Fix:** *hard negatives*, i.e. same-topic, tempting questions the document does not answer (e.g. "How much monthly pension does the Madhu Babu Pension Yojana pay?" asked of a notice that only reports 5 lakh new beneficiaries). Generated for test (CMO + PIB, verified by native readers) and train.
