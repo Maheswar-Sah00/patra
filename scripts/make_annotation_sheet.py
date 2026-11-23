@@ -30,6 +30,9 @@ def select(files, n_total):
             uniq.append(r)
     ans = [r for r in uniq if r["answerable"]]
     abst = [r for r in uniq if not r["answerable"]]
+    if any(r.get("hard_negative") for r in abst):  # prefer same-topic hard negatives over cross-document swaps
+        abst = [r for r in abst if r.get("hard_negative")]
+        rng.shuffle(abst)
     ans.sort(key=lambda r: (0 if numbers(r["answer"]) else 1, rng.random()))  # numeric first
     n_abst = int(n_total * ABSTAIN_SHARE)
     per_rel = defaultdict(int)

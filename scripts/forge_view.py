@@ -6,12 +6,13 @@ load_dotenv(".env")
 from adaption import Adaption
 c = Adaption()
 ds, out = sys.argv[1], sys.argv[2]
-print(c.datasets.launch_preprocessing(ds, preprocessing_mode="per_page"), flush=True)
-time.sleep(20)
+if "--adapt-only" not in sys.argv:
+    print(c.datasets.launch_preprocessing(ds, preprocessing_mode="per_page"), flush=True)
+    time.sleep(20)
 while str(c.datasets.get_status(ds).status) == "pending":
     time.sleep(15)
 print("extracted:", c.datasets.get_status(ds), flush=True)
-cols = ["title", "section_header", "text", "list_item", "table", "key_value", "header", "footer", "figure"]
+cols = ["title", "section_header", "text", "list_item", "table", "key_value", "header", "footer"]  # "figure" can be flagged as images
 up = ("ଏହି ସରକାରୀ ଦସ୍ତାବିଜର ମୁଖ୍ୟ ତଥ୍ୟଗୁଡ଼ିକୁ ସରଳ ଓଡ଼ିଆରେ ଲେଖନ୍ତୁ। ସମସ୍ତ ସଂଖ୍ୟା, ତାରିଖ ଓ ଟଙ୍କା ଠିକ୍ ଦସ୍ତାବିଜ ପରି ରଖନ୍ତୁ। "
       "(Summarise the key facts of this document in simple Odia, keeping numbers exactly.)")
 for attempt in range(len(cols)):
@@ -21,7 +22,10 @@ for attempt in range(len(cols)):
     except Exception as e:
         msg = str(e)
         print("adapt error:", msg[:300], flush=True)
-        if "Available columns:" in msg:
+        if "image column" in msg:
+            bad = msg.split('image column "')[1].split('"')[0]
+            cols = [x for x in cols if x != bad]
+        elif "Available columns:" in msg:
             avail = msg.split("Available columns:")[1].split("'")[0].replace('"', "").replace("}", "")
             avail = [x.strip() for x in avail.split(",")]
             cols = [x for x in cols if x in avail] or avail

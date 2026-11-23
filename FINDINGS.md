@@ -68,3 +68,4 @@ Honest notes on what Adaption did well and badly on our data. These go into the 
 \* these two generated the training/validation questions, so their scores are biased upward.
 - With the document in the prompt, frontier models rarely invent numbers on clean questions, and refuse **off-topic** questions perfectly (our original unanswerable questions were borrowed from unrelated releases).
 - **Fix:** *hard negatives*, i.e. same-topic, tempting questions the document does not answer (e.g. "How much monthly pension does the Madhu Babu Pension Yojana pay?" asked of a notice that only reports 5 lakh new beneficiaries). Generated for test (CMO + PIB, verified by native readers) and train.
+- glm-5.2 (validation): number errors 0.4 [0.0, 1.1] / 100, numeric accuracy 92.8 [89.3, 96.0], refusals 100, over-refusal 0.4; **median latency 59 s/answer** (long hidden reasoning) and 3/363 empty outputs even with an 8k-token budget.
