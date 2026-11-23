@@ -1,0 +1,65 @@
+"""Push Patra eval data/adapters to Kaggle as private datasets and run one GPU kernel per model.
+Requires ~/.kaggle/kaggle.json. Usage: python kaggle/push.py data | run <tag...>"""
+import json, os, shutil, subprocess, sys, time
+from pathlib import Path
+
+USER = json.load(open(Path.home() / ".kaggle" / "kaggle.json"))["username"]
+ADAPTERS = {"run1": "models/run1_qwen35_4b", "run2": "models/run2_qwen35_4b_adapted", "run3": "models/run3_qwen35_2b_adapted",
+            "dpo": "models/dpo_qwen35_4b"}
+BASES = {"base": "Qwen/Qwen3.5-4B", "run1": "Qwen/Qwen3.5-4B", "run2": "Qwen/Qwen3.5-4B", "dpo": "Qwen/Qwen3.5-4B",
+         "base2b": "Qwen/Qwen3.5-2B", "run3": "Qwen/Qwen3.5-2B"}
+
+
+def sh(*a):
+    print("$", " ".join(a), flush=True)
+    return subprocess.run(a, check=True, capture_output=True, text=True).stdout
+
+
+def push_dataset(slug, folder, title):
+    Path(folder, "dataset-metadata.json").write_text(json.dumps(
+        {"title": title, "id": f"{USER}/{slug}", "licenses": [{"name": "CC-BY-4.0"}]}))
+    try:
+        sh("kaggle", "datasets", "create", "-p", folder, "-r", "zip")
+    except subprocess.CalledProcessError:
+        sh("kaggle", "datasets", "version", "-p", folder, "-m", "update", "-r", "zip")
+
+
+def data():
+    ev = Path("kaggle/eval_data"); ev.mkdir(exist_ok=True)
+    shutil.copy("data/train/sft_val.jsonl", ev / "sft_val.jsonl")
+    if Path("data/test/patra_test.jsonl").exists():
+        shutil.copy("data/test/patra_test.jsonl", ev / "patra_test.jsonl")
+    push_dataset("patra-eval", str(ev), "Patra eval sets")
+    lo = Path("kaggle/lora_data"); lo.mkdir(exist_ok=True)
+    for tag, src in ADAPTERS.items():
+        if Path(src).exists():
+            shutil.copytree(src, lo / tag, dirs_exist_ok=True)
+    push_dataset("patra-lora", str(lo), "Patra LoRA adapters")
+
+
+def run(tags, eval_file="sft_val.jsonl"):
+    for tag in tags:
+        k = Path(f"kaggle/kernels/{tag}"); k.mkdir(parents=True, exist_ok=True)
+        code = Path("kaggle/patra_eval.py").read_text(encoding="utf-8")
+        env = (f"import os\nos.environ['PATRA_BASE']='{BASES[tag]}'\nos.environ['PATRA_TAG']='{tag}'\n"
+               f"os.environ['PATRA_EVAL']='/kaggle/input/patra-eval/{eval_file}'\n"
+               f"os.environ['PATRA_LORA']='{'' if tag.startswith('base') else '/kaggle/input/patra-lora/' + tag}'\n")
+        (k / "run.py").write_text(env + code, encoding="utf-8")
+        (k / "kernel-metadata.json").write_text(json.dumps({
+            "id": f"{USER}/patra-eval-{tag}", "title": f"patra-eval-{tag}", "code_file": "run.py", "language": "python",
+            "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": True,
+            "dataset_sources": [f"{USER}/patra-eval", f"{USER}/patra-lora"]}))
+        sh("kaggle", "kernels", "push", "-p", str(k))
+    for tag in tags:
+        while True:
+            st = sh("kaggle", "kernels", "status", f"{USER}/patra-eval-{tag}")
+            print(tag, st.strip(), flush=True)
+            if "complete" in st or "error" in st or "cancel" in st:
+                break
+            time.sleep(60)
+        out = Path("runs/eval"); out.mkdir(parents=True, exist_ok=True)
+        sh("kaggle", "kernels", "output", f"{USER}/patra-eval-{tag}", "-p", str(out))
+
+
+if __name__ == "__main__":
+    {"data": lambda: data(), "run": lambda: run(sys.argv[2:])}[sys.argv[1]]()
