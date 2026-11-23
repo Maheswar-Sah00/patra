@@ -1,0 +1,3 @@
+model=gemma-4-31b-it excerpts=60 errors=0 pairs=224 kept=216 (96%) abstain=60
+numeric answers: 174/216
+reasons: {'evidence_not_verbatim': 8, 'ok': 216} avg secs: 9.6

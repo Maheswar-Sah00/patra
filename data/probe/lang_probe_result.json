@@ -1,0 +1,19 @@
+{
+ "hi": "OK 1.0",
+ "or": "OK 1.0",
+ "as": "OK 1.0",
+ "bn": "OK 1.0",
+ "ks": "OK 1.0",
+ "sd": "OK 1.0",
+ "ne": "OK 1.0",
+ "sa": "OK 1.0",
+ "mai": "OK 1.0",
+ "sat": "ERR Error code: 400 - {'statusCode': 400, 'error': 'Bad Request', 'message': 'Unsupported language_expansion.languages entries: [\"sat\"]. Pass ISO 639-1 codes (e.g. \"es\"). Sample of supported codes: en, es, fr, de, pt, it, ja, zh-hans, ko, ru.'}",
+ "brx": "ERR Error code: 400 - {'statusCode': 400, 'error': 'Bad Request', 'message': 'Unsupported language_expansion.languages entries: [\"brx\"]. Pass ISO 639-1 codes (e.g. \"es\"). Sample of supported codes: en, es, fr, de, pt, it, ja, zh-hans, ko, ru.'}",
+ "kok": "OK 1.0",
+ "gom": "ERR Error code: 400 - {'statusCode': 400, 'error': 'Bad Request', 'message': 'Unsupported language_expansion.languages entries: [\"gom\"]. Pass ISO 639-1 codes (e.g. \"es\"). Sample of supported codes: en, es, fr, de, pt, it, ja, zh-hans, ko, ru.'}",
+ "doi": "ERR Error code: 400 - {'statusCode': 400, 'error': 'Bad Request', 'message': 'Unsupported language_expansion.languages entries: [\"doi\"]. Pass ISO 639-1 codes (e.g. \"es\"). Sample of supported codes: en, es, fr, de, pt, it, ja, zh-hans, ko, ru.'}",
+ "mni": "ERR Error code: 400 - {'statusCode': 400, 'error': 'Bad Request', 'message': 'Unsupported language_expansion.languages entries: [\"mni\"]. Pass ISO 639-1 codes (e.g. \"es\"). Sample of supported codes: en, es, fr, de, pt, it, ja, zh-hans, ko, ru.'}",
+ "bho": "OK 1.0",
+ "sat-Olck": "ERR Error code: 400 - {'statusCode': 400, 'error': 'Bad Request', 'message': 'languages entries must be language codes, e.g. \"es\", \"fil\" or \"zh-Hant\"', 'details': {'errors': ['languages entries must be language codes, e.g. \"es\", \"fil\" or \"zh-Hant\"']}}"
+}

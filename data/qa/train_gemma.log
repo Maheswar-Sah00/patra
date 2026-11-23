@@ -1,0 +1,15 @@
+model=gemma-4-31b-it excerpts=602 errors=1 pair  50/602 done
+  100/602 done
+  150/602 done
+  200/602 done
+  250/602 done
+  300/602 done
+  350/602 done
+  400/602 done
+  450/602 done
+  500/602 done
+  550/602 done
+  600/602 done
+model=gemma-4-31b-it excerpts=602 errors=1 pairs=2304 kept=2212 (96%) abstain=602
+numeric answers: 1804/2212
+reasons: {'evidence_not_verbatim': 88, 'ok': 2212, 'unsupported_number': 4} avg secs: 20.2

@@ -1,0 +1,43 @@
+# Patra: platform findings log
+
+Honest notes on what Adaption did well and badly on our data. These go into the write-up (researcher panel).
+
+## 23 Nov 2026
+1. **Language support (Translate, estimate probe):** accepts or, hi, bn, as, ks, sd, ne, sa, mai, kok, bho; rejects sat, brx, doi, mni, gom. Unsupported codes are rejected before any charge.
+2. **Translate EN→OR pilot (5 rows, 1 credit):** fluent Odia, but
+   - one yes/no question was reworded so the answer "ହଁ (yes) … it is free" now contradicts the question ("Do I have to pay a fee?");
+   - digits are inconsistent: "100" stays ASCII, "15" becomes "୧୫". → Patra normalises digits before checking.
+3. **Forge on an 18-page scanned Odisha Gazette (Madhu Babu Pension Yojana Rules 2026, 1 credit per page):**
+   - OCR worked and output is *structured* (title, key_value, section_header, list_item, figure, table, text). The gazette body is English; only the masthead is Odia, and it came out garbled ("ଓଡ଼ିଶା … ओ डि PIT शास").
+   - **18 pages → 10 rows** after adapt (8 pages missing; to investigate).
+   - When a page's content lands in `list_item` and `text` is empty, a `universal_prompt` mapped to `text` alone produces "please send me the document". **Map all Forge columns as context.**
+   - The Odia summaries mixed scripts in dates ("୧st January, ୨୦୦୮"), and 7 of 10 summaries of a rules document contained no numbers at all (specifics dropped).
+4. **Number gate on those summaries:** 11 numbers, 0 truly unsupported once list markers ("୧. ୨. ୩.") are ignored. The gate was fixed for that false positive.
+5. Credits used so far: ~22 (balance 2,028).
+
+## 23 Nov 2026: Q&A generation pilot (Adaption-hosted models, PIB Odia test-pool excerpts)
+- **qwen3.5-397b:** 0 usable pairs; hidden reasoning used the whole 2,500-token budget and returned empty text.
+- **gemma-4-31b-it** (random excerpts): 48/48 pairs passed the code checks, but only 15/48 answers had a number (news fluff).
+- After filtering excerpts by scheme/money relevance and requiring 3 of 4 numeric questions: **gemma 41/44 kept (3 failed the verbatim-evidence check), 28/41 numeric; deepseek-v4-flash 36/36 kept, 32/36 numeric.**
+- PIB content is mostly national news (investment figures, cabinet decisions), not state scheme notices. That is good for training the skill (faithful number reading); citizen-scheme documents (CM Office, WCD) are needed for the headline test.
+
+## 23 Nov 2026: test candidates (Sep–Nov 2026 releases)
+- deepseek-v4-flash: 110 excerpts → 344 pairs, **331 kept** (11 evidence not verbatim, 1 not Odia, **1 invented number caught by the gate**); 288/331 numeric.
+- gemma-4-31b-it: 60 excerpts → 224 pairs, **216 kept** (8 evidence not verbatim); 174/216 numeric.
+- Annotation set: **300 rows (225 answerable, 75 not-in-document) from 119 releases**, max 3 per release → data/annotation/patra_test_annotator_{A,B}.csv.
+- **Bias caveat:** draft answers come from deepseek/gemma, so the frontier baseline must be scored against the annotators' corrected gold answers, and preferably use a model that did not write the questions (glm-5.2).
+
+## 23 Nov 2026: training set (Jan–Aug 2026 releases, 1,452 relevant excerpts)
+- deepseek-v4-flash (850 excerpts): 2,564 pairs → 2,494 kept; 55 evidence not verbatim; **15 answers with invented numbers caught by the gate**.
+- gemma-4-31b-it (602 excerpts): 2,304 pairs → 2,212 kept; 88 evidence not verbatim; **4 invented numbers caught**.
+- → Even frontier-class generators explicitly told to "copy numbers exactly" invented a number in **19 of ~4,870 answers (0.4%)**. The gate removed all of them before training.
+- Frozen training set: **5,809 rows (24% not-in-document) from 714 releases**; validation 363 rows from 37 other releases (data/train/). The test pool (Sep–Nov) was never used.
+- Ops note: the first generation run was lost when its detached processes were killed; the generator now checkpoints every excerpt and resumes.
+- Adaptive Data on 5,809 rows: estimate **59 credits / 83 min**. Blueprint carries the rules; `hallucination_mitigation` is OFF because it grounds answers with *web search*, the opposite of document-only answering.
+
+## 24 Nov 2026: Forge vs a standard PDF reader on Odisha CMO press releases ("Why only Adaption")
+- The CMO PDFs carry a broken text layer. **pypdf** output: "ମୁଖȻମſୀŋ କାଯƽȻାଳୟ…", Latin glyph junk for conjuncts, and **82 and 73** pre-base vowel signs out of order in two releases.
+- **Forge** output on the same pages: "ମୁଖ୍ୟମନ୍ତ୍ରୀଙ୍କ କାର୍ଯ୍ୟାଳୟ, ଓଡ଼ିଶା…", **0** misordered vowel signs, correct conjuncts. 2 PDFs → 4 rows (per page), 4 credits.
+- Content is exactly the citizen use case, e.g. "ମୁଖ୍ୟମନ୍ତ୍ରୀ କନ୍ୟା ସୁମଙ୍ଗଳ ଯୋଜନା … ୨୦୨୬ ଏପ୍ରିଲ ପରଠାରୁ ଜନ୍ମିତ ଯୋଗ୍ୟ କନ୍ୟାସନ୍ତାନଙ୍କ ନାମରେ ୨୦ ହଜାର ଟଙ୍କା ଜମା" (₹20,000 deposited for eligible girls born after April 2026).
+- **Our own pairs accepted for DPO:** a raw upload with prompt/chosen/rejected (14,252 pairs) resolved to `training_method=alignment`. The docs suggested only Adaptive Data preference-pair runs qualify; in practice a raw chosen/rejected upload works.
+- **AutoScientist compute cost:** round 1 of run 1 (Qwen3.5-4B, 5,809 rows) left the credit balance unchanged.

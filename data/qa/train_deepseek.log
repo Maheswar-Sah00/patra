@@ -1,0 +1,12 @@
+model=deepseek-v4-flash excerpts=850 errors=3 pairs=2584 kept=2508 (97%) abstain=850
+numeric answers: 2202/2508
+reasons: {'ok': 2508, 'evidence_not_verbatim': 63, 'unsupported_number': 11, 'not_odia': 2} avg secs: 37.2
+  600/850 done
+  650/850 done
+  700/850 done
+  750/850 done
+  800/850 done
+  850/850 done
+model=deepseek-v4-flash excerpts=850 errors=1 pairs=2564 kept=2494 (97%) abstain=850
+numeric answers: 2185/2494
+reasons: {'ok': 2494, 'evidence_not_verbatim': 55, 'unsupported_number': 15} avg secs: 33.5

@@ -1,0 +1,3 @@
+model=deepseek-v4-flash excerpts=110 errors=0 pairs=344 kept=331 (96%) abstain=110
+numeric answers: 288/331
+reasons: {'ok': 331, 'not_odia': 1, 'evidence_not_verbatim': 11, 'unsupported_number': 1} avg secs: 24.4
