@@ -41,3 +41,9 @@ Honest notes on what Adaption did well and badly on our data. These go into the 
 - Content is exactly the citizen use case, e.g. "ମୁଖ୍ୟମନ୍ତ୍ରୀ କନ୍ୟା ସୁମଙ୍ଗଳ ଯୋଜନା … ୨୦୨୬ ଏପ୍ରିଲ ପରଠାରୁ ଜନ୍ମିତ ଯୋଗ୍ୟ କନ୍ୟାସନ୍ତାନଙ୍କ ନାମରେ ୨୦ ହଜାର ଟଙ୍କା ଜମା" (₹20,000 deposited for eligible girls born after April 2026).
 - **Our own pairs accepted for DPO:** a raw upload with prompt/chosen/rejected (14,252 pairs) resolved to `training_method=alignment`. The docs suggested only Adaptive Data preference-pair runs qualify; in practice a raw chosen/rejected upload works.
 - **AutoScientist compute cost:** round 1 of run 1 (Qwen3.5-4B, 5,809 rows) left the credit balance unchanged.
+
+## 24 Nov 2026: Adaptive Data on the 5,809-row training set (Blueprint, prompt_rephrase, dedup; ~59 credits, ~57 min)
+- Dedup: 5,809 → 5,755 rows.
+- **prompt_rephrase rewrote 100% of citizen questions into persona tasks** ("Act as a skilled data analyst and government bulletin editor… write a press briefing"), with an injected persona ("senior Indian political journalist in New Delhi"). Unusable for a Q&A model, so the original questions were kept. Lesson: turn prompt_rephrase off for task-specific Q&A, or Blueprint the question style more strictly.
+- **Enhanced answers, audited by our gate: 5,055 kept (87.8%), 700 reverted (12.2%):** 315 answerable→refusal, 152 refusal→answer (an invented answer to an unanswerable question), 174 dropped the gold number, **59 introduced a number not in the document**. Kept answers are slightly fuller (median 93 vs 69 characters) and keep the numbers.
+- → Adaptive Data improves fluency, but a document-faithful task still needs a hard gate on its output; Patra's gate is that layer.

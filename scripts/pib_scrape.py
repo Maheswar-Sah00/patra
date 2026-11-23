@@ -14,8 +14,11 @@ import requests
 from bs4 import BeautifulSoup
 
 BASE = "https://www.pib.gov.in"
-LIST_URL = f"{BASE}/allRel.aspx?reg=21&lang=18"
-OUT = Path("data/raw/pib")
+import os
+REG = os.environ.get("PIB_REG", "21")  # 21 = PIB Bhubaneswar, 3 = PIB Delhi
+LANG = os.environ.get("PIB_LANG", "18")  # 18 = Odia, 1 = English, 2 = Hindi
+LIST_URL = f"{BASE}/allRel.aspx?reg={REG}&lang={LANG}"
+OUT = Path("data/raw/pib" if LANG == "18" else f"data/raw/pib_{REG}_{LANG}")
 OUT.mkdir(parents=True, exist_ok=True)
 S = requests.Session()
 S.headers["User-Agent"] = "Mozilla/5.0 (research dataset builder)"
@@ -92,7 +95,8 @@ def parse_release(html):
         if blk.find(["p", "li", "td"]):  # skip containers, take leaf blocks only
             continue
         t = re.sub(r"\s+", " ", blk.get_text("", strip=False)).strip()
-        if t and t not in seen and len(ODIA.findall(t)) >= max(3, len(t) // 4):
+        keep = len(ODIA.findall(t)) >= max(3, len(t) // 4) if LANG == "18" else len(t) >= 40
+        if t and t not in seen and keep:
             seen.add(t)
             lines.append(t)
     return {"date": date.group(0) if date else None, "title": title, "body": "\n".join(lines)}
@@ -101,6 +105,9 @@ def parse_release(html):
 def fetch_month(year, month):
     lst = OUT / f"list_{year}_{month:02d}.jsonl"
     rows = [json.loads(l) for l in lst.open(encoding="utf-8")]
+    cap = int(os.environ.get("PIB_MAX", "0"))
+    if cap:
+        rows = rows[::max(1, len(rows) // cap)][:cap]  # even sample across the month
     path = OUT / f"rel_{year}_{month:02d}.jsonl"
     done = set()
     if path.exists():
@@ -109,7 +116,7 @@ def fetch_month(year, month):
         for i, row in enumerate(rows):
             if row["prid"] in done:
                 continue
-            url = f"{BASE}/PressReleasePage.aspx?PRID={row['prid']}&reg=21&lang=18"
+            url = f"{BASE}/PressReleasePage.aspx?PRID={row['prid']}&reg={REG}&lang={LANG}"
             rec = parse_release(_get(url).text)
             rec.update(prid=row["prid"], url=url, list_title=row["title"])
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")

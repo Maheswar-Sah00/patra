@@ -121,13 +121,20 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--min-score", type=int, default=12)
+    ap.add_argument("--source", choices=["pib", "cmo"], default="pib")
     ap.add_argument("--offset", type=int, default=0, help="skip this many excerpts after shuffling (disjoint slices)")
     ap.add_argument("--max-tokens", type=int, default=4000)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
 
-    train, test = split(load_releases())
-    pool = [c for r in (train if a.split == "train" else test) for c in chunks(r)]
+    if a.source == "cmo":
+        pages = json.load(open("data/raw/cmo_pages.json", encoding="utf-8"))
+        pool = [{"doc_id": f"cmo-{p['file']}-{p['page']}", "prid": "cmo-" + p["file"], "date": p["date"], "url": p["url"],
+                 "title": p["title"], "text": (p["title"] + chr(10) + p["text"]).strip()}
+                for p in pages if (p["date"] >= "2026-09-01") == (a.split == "test") and len(p["text"]) > 400]
+    else:
+        train, test = split(load_releases())
+        pool = [c for r in (train if a.split == "train" else test) for c in chunks(r)]
     pool = [c for c in pool if relevance(c) >= a.min_score]
     random.Random(a.seed).shuffle(pool)
     docs = pool[a.offset: a.offset + a.n]

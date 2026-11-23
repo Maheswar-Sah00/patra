@@ -96,16 +96,13 @@ def cmd_adapt(a):
 
 def cmd_audit(a):
     """Keep Adaption's improved question/answer only where it passes our rules; otherwise fall back to the original."""
-    src = {}
-    for r in csv.DictReader(open("data/train/qa_train.csv", encoding="utf-8")):
-        src[(r["question"].strip(), r["answer"].strip())] = r
+    src = {r["row_id"]: r for r in csv.DictReader(open("data/train/qa_train.csv", encoding="utf-8"))}
     rows = list(csv.DictReader(open(a.file, encoding="utf-8")))
-    stats = {"rows": len(rows), "matched": 0, "kept_enhanced_answer": 0, "reverted_answer": 0,
-             "kept_enhanced_question": 0, "reasons": {}}
+    stats = {"rows_in": len(src), "rows_out": len(rows), "matched": 0, "kept_enhanced_answer": 0, "reverted_answer": 0,
+             "kept_enhanced_question": 0, "question_became_task": 0, "reasons": {}}
     out = []
     for r in rows:
-        key = ((r.get("original_prompt") or "").strip(), (r.get("original_completion") or "").strip())
-        o = src.get(key)
+        o = src.get(r.get("row_id"))
         if not o:
             continue
         stats["matched"] += 1
@@ -129,7 +126,11 @@ def cmd_audit(a):
         else:
             stats["kept_enhanced_answer"] += 1
             ans = ABSTAIN_OR if not answerable else a2
-        q = q2 if q2 and sum(1 for ch in q2 if "଀" <= ch <= "୿") > 0.5 * len(q2.replace(" ", "")) else o["question"]
+        odia = sum(1 for ch in q2 if "଀" <= ch <= "୿")
+        still_question = q2 and len(q2) <= 2.5 * len(o["question"]) + 40 and odia > 0.5 * len(q2.replace(" ", ""))
+        if q2 and not still_question:
+            stats["question_became_task"] += 1
+        q = q2 if still_question else o["question"]
         stats["kept_enhanced_question"] += q != o["question"]
         out.append({"prompt": build_prompt(doc, q), "completion": ans})
     dst = Path("data/train/sft_adapted.csv")
