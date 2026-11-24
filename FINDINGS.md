@@ -106,3 +106,4 @@ Honest notes on what Adaption did well and badly on our data. These go into the 
 ## 24 Nov 2026: training mix v2 launched
 - SFT v2: 7,511 rows (40% refusals) = 5,755 audited Adaptive Data rows + 171 Odisha state-document rows (WCD + CMO) + 1,585 same-topic hard negatives. Runs on 4B and 2B, target win rate 0.95.
 - DPO v2: 16,006 pairs = 14,252 v1 pairs + 1,585 hard-negative pairs (chosen = refusal; rejected = a closed-book guess (171) or a borrowed answer (1,414)) + 169 state-document pairs. 4B alignment run.
+- **DPO stage lowers AutoScientist's win rate every time:** DPO v1 4B 0.677→0.651; DPO v2 4B 0.705→0.554; DPO v2 2B 0.876→0.292. Likely cause: DPO pushes towards refusing (chosen = refusal in many pairs) and the platform judge scores refusals as losses. Each alignment checkpoint keeps its SFT stage in `reference/`, so both are scored on our metrics before choosing.
