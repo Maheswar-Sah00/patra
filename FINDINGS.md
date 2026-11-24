@@ -87,3 +87,17 @@ Honest notes on what Adaption did well and badly on our data. These go into the 
 - **Lesson:** sample the *content* language (first pages) before buying extraction for a batch; the portal's Odia titles are translations.
 - The 'figure' column was rejected as an image column on adapt (fixed by dropping it).
 - Opportunity, not pursued yet: many Odisha scheme circulars are English while citizens speak Odia, so "English notice → Odia answer" is a realistic Patra extension.
+
+## 24 Nov 2026: AutoScientist run results (internal win rate vs the base model)
+| Run | Base | Data | Rounds | Best win rate |
+|---|---|---|---|---|
+| run 1 | Qwen3.5-4B | original rows (5,809) | 3 | 0.737 |
+| run 2 | Qwen3.5-4B | Adaptive Data, audited (5,755) | 3 | 0.690 |
+| run 3 | Qwen3.5-2B | Adaptive Data, audited | 1 (stopped early) | 0.831 |
+| DPO | Qwen3.5-4B | 14,252 pairs (alignment: SFT stage, then DPO) | 2 | 0.651 (stage 1 0.677) |
+| Hindi control | Qwen3.5-4B | Translate → Hindi (5,724) | 3 | 0.636 |
+| Telugu control | Qwen3.5-4B | Translate → Telugu (5,658) | 3 | 0.576 |
+- **Early stop:** `target_win_rate` defaults to **0.7**; a run that beats it in round 1 stops (run 3 did 1 of 3 rounds). Later runs set `target_win_rate=0.95` so all rounds run.
+- The win rate is AutoScientist's own judge against the base model on held-out rows, not our metric. Models are compared on our number-error and refusal metrics (Kaggle GPU eval), not on this column.
+- Checkpoints: LoRA r16 on `togethercomputer/Qwen3.5-4B` (same weights as Qwen/Qwen3.5-4B). The alignment checkpoint ships the DPO adapter plus a `reference/` adapter (the SFT stage).
+- A network outage (~01:29 IST) broke local polling and generation; the platform runs carried on and finished. Generators resume from checkpoints.

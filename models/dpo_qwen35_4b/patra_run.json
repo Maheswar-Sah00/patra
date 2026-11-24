@@ -1,0 +1,29 @@
+{
+  "experiment_id": "8263007f-2215-46a9-a5e7-0fa7ce0b8cf7",
+  "model": "Qwen/Qwen3.5-4B",
+  "training_method": "alignment",
+  "best_win_rate": 0.6505,
+  "iterations_completed": 2.0,
+  "dataset_id": "80d72f78-050e-4be7-8e3f-83fcd991a899",
+  "best_hyperparams": {
+    "training_type": "lora",
+    "n_epochs": 1.0,
+    "learning_rate": 4e-06,
+    "batch_size": "max",
+    "lora_r": 16.0,
+    "lora_alpha": 32.0,
+    "lora_dropout": 0.05,
+    "lora_trainable_modules": "k_proj,up_proj,o_proj,q_proj,down_proj,v_proj,gate_proj",
+    "lr_scheduler_type": "cosine",
+    "min_lr_ratio": 0.1,
+    "scheduler_num_cycles": 0.5,
+    "warmup_ratio": 0.05,
+    "max_grad_norm": 0.5,
+    "weight_decay": 0.0,
+    "train_on_inputs": null,
+    "dpo_beta": 0.3,
+    "dpo_normalize_logratios_by_length": false,
+    "rpo_alpha": 0.3,
+    "simpo_gamma": 0.0
+  }
+}

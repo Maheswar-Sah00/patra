@@ -143,13 +143,16 @@ def cmd_audit(a):
 
 def cmd_train(a):
     c = Adaption()
-    up = c.datasets.upload_file(a.file, name=f"patra-sft-{Path(a.file).stem}-{datetime.now():%m%d-%H%M}",
+    if a.dataset:  # reuse an uploaded raw dataset (no re-upload)
+        ds = a.dataset
+    else:
+        up = c.datasets.upload_file(a.file, name=f"patra-sft-{Path(a.file).stem}-{datetime.now():%m%d-%H%M}",
                                 processing_mode="raw", column_mapping={"prompt": "prompt", "completion": "completion"})
-    ds = up.dataset_id
-    s = wait_dataset(c, ds, every=5, max_min=30)
-    log({"step": "raw_upload", "file": a.file, "dataset_id": ds, "status": s})
+        ds = up.dataset_id
+        s = wait_dataset(c, ds, every=5, max_min=30)
+        log({"step": "raw_upload", "file": a.file, "dataset_id": ds, "status": s})
     kw = dict(dataset_id=ds, training_method="instruction", max_iterations=a.iters,
-              augmentation_domain_rows=a.aug, augmentation_general_rows=0)
+              augmentation_domain_rows=a.aug, augmentation_general_rows=0, target_win_rate=a.target)
     if a.model:
         kw["model"] = a.model
     if a.estimate:
@@ -166,5 +169,6 @@ if __name__ == "__main__":
     p = sub.add_parser("audit"); p.add_argument("file")
     p = sub.add_parser("train"); p.add_argument("file"); p.add_argument("--model"); p.add_argument("--aug", type=int, default=0)
     p.add_argument("--iters", type=int, default=3); p.add_argument("--estimate", action="store_true")
+    p.add_argument("--dataset"); p.add_argument("--target", type=float, default=0.95)  # 0.7 default stops after 1 round
     a = ap.parse_args()
     {"adapt": cmd_adapt, "audit": cmd_audit, "train": cmd_train}[a.cmd](a)

@@ -12,3 +12,6 @@ data/annotation/*.json
 runs/eval/
 runs/*.log
 *.zip
+models/*.tgz
+models/*/adapter_model.safetensors
+models/*/tokenizer.json
