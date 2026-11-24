@@ -15,3 +15,7 @@ runs/*.log
 models/*.tgz
 models/*/adapter_model.safetensors
 models/*/tokenizer.json
+tools/
+kaggle/lora_data/
+kaggle/eval_data/
+kaggle/kernels/

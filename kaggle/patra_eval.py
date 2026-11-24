@@ -9,13 +9,28 @@ Then score locally with: python scripts/score_preds.py preds_*.jsonl
 
 Greedy decoding, max 256 new tokens, fp16 (T4 has no bf16). Prompts are built exactly like training (patra/fmt.py).
 """
+import glob
 import json
 import os
+import subprocess
 import sys
 import time
 
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "transformers>=5.0", "peft>=0.17", "accelerate"], check=False)
+import torch  # noqa: E402
+import transformers  # noqa: E402
+from transformers import AutoTokenizer  # noqa: E402
+
+
+def find(path):
+    """Kaggle has mounted datasets at different depths over time; locate by the tail of the path."""
+    if not path or os.path.exists(path):
+        return path
+    tail = "/".join(path.rstrip("/").split("/")[-2:])
+    hits = sorted(glob.glob(f"/kaggle/input/**/{tail}", recursive=True))
+    if not hits:
+        raise FileNotFoundError(path)
+    return hits[0]
 
 BASE = os.environ.get("PATRA_BASE", "Qwen/Qwen3.5-4B")
 EVAL = os.environ.get("PATRA_EVAL", "/kaggle/input/patra-eval/sft_val.jsonl")
@@ -40,14 +55,26 @@ def main():
     tok.padding_side = "left"
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
-    model = AutoModelForCausalLM.from_pretrained(BASE, torch_dtype=torch.float16, device_map="auto")
+    # Qwen3.5 checkpoints are image-text models; AutoScientist LoRA keys use model.language_model.*,
+    # so load the full class or the adapter does not attach.
+    try:
+        from transformers import AutoModelForImageTextToText as Auto
+    except ImportError:
+        from transformers import AutoModelForCausalLM as Auto
+    model = Auto.from_pretrained(BASE, dtype=torch.float16, device_map="auto")
+    print("transformers", transformers.__version__, type(model).__name__, flush=True)
     if LORA:
         from peft import PeftModel
-        model = PeftModel.from_pretrained(model, LORA)
+        model = PeftModel.from_pretrained(model, find(LORA))
+        lora_b = [m for n, m in model.named_parameters() if "lora_B" in n]
+        nonzero = sum(1 for m in lora_b if m.abs().sum().item() > 0)
+        print(f"LoRA attached: {len(lora_b)} lora_B tensors, {nonzero} non-zero", flush=True)
+        if not lora_b or nonzero == 0:
+            raise SystemExit("LoRA did not attach")
         model = model.merge_and_unload()
     model.eval()
 
-    items = [json.loads(l) for l in open(EVAL, encoding="utf-8")]
+    items = [json.loads(l) for l in open(find(EVAL), encoding="utf-8")]
     out_path = f"/kaggle/working/preds_{TAG}.jsonl"
     done = set()
     if os.path.exists(out_path):

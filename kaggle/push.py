@@ -3,7 +3,10 @@ Requires ~/.kaggle/kaggle.json. Usage: python kaggle/push.py data | run <tag...>
 import json, os, shutil, subprocess, sys, time
 from pathlib import Path
 
-USER = json.load(open(Path.home() / ".kaggle" / "kaggle.json"))["username"]
+KAGGLE = str(Path(sys.executable).with_name("kaggle"))
+_cfg = Path.home() / ".kaggle" / "kaggle.json"
+USER = os.environ.get("KAGGLE_USERNAME") or (json.load(open(_cfg))["username"] if _cfg.exists() else
+       subprocess.run([KAGGLE, "config", "view"], capture_output=True, text=True).stdout.split("username:")[1].split()[0])
 ADAPTERS = {"run1": "models/run1_qwen35_4b", "run2": "models/run2_qwen35_4b_adapted", "run3": "models/run3_qwen35_2b_adapted",
             "dpo": "models/dpo_qwen35_4b", "hindi": "models/hindi_qwen35_4b", "telugu": "models/telugu_qwen35_4b",
             "run4": "models/run4_qwen35_2b_raw", "v2": "models/sftv2_qwen35_4b", "v2_2b": "models/sftv2_qwen35_2b",
@@ -14,6 +17,7 @@ BASES = {"base": "Qwen/Qwen3.5-4B", "run1": "Qwen/Qwen3.5-4B", "run2": "Qwen/Qwe
 
 
 def sh(*a):
+    a = (KAGGLE,) + a[1:] if a[0] == "kaggle" else a
     print("$", " ".join(a), flush=True)
     return subprocess.run(a, check=True, capture_output=True, text=True).stdout
 
@@ -30,6 +34,8 @@ def push_dataset(slug, folder, title):
 def data():
     ev = Path("kaggle/eval_data"); ev.mkdir(exist_ok=True)
     shutil.copy("data/train/sft_val.jsonl", ev / "sft_val.jsonl")
+    if Path("data/train/val_v2.jsonl").exists():
+        shutil.copy("data/train/val_v2.jsonl", ev / "val_v2.jsonl")
     if Path("data/test/patra_test.jsonl").exists():
         shutil.copy("data/test/patra_test.jsonl", ev / "patra_test.jsonl")
     push_dataset("patra-eval", str(ev), "Patra eval sets")
@@ -40,7 +46,7 @@ def data():
     push_dataset("patra-lora", str(lo), "Patra LoRA adapters")
 
 
-def run(tags, eval_file="sft_val.jsonl"):
+def run(tags, eval_file="val_v2.jsonl", wait=True):
     for tag in tags:
         k = Path(f"kaggle/kernels/{tag}"); k.mkdir(parents=True, exist_ok=True)
         code = Path("kaggle/patra_eval.py").read_text(encoding="utf-8")
@@ -49,20 +55,37 @@ def run(tags, eval_file="sft_val.jsonl"):
                f"os.environ['PATRA_LORA']='{'' if tag.startswith('base') else '/kaggle/input/patra-lora/' + tag}'\n")
         (k / "run.py").write_text(env + code, encoding="utf-8")
         (k / "kernel-metadata.json").write_text(json.dumps({
-            "id": f"{USER}/patra-eval-{tag}", "title": f"patra-eval-{tag}", "code_file": "run.py", "language": "python",
+            "id": f"{USER}/patra-eval-{tag.replace('_', '-')}", "title": f"patra-eval-{tag}", "code_file": "run.py", "language": "python",
             "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": True,
             "dataset_sources": [f"{USER}/patra-eval", f"{USER}/patra-lora"]}))
         sh("kaggle", "kernels", "push", "-p", str(k))
+    if not wait:
+        return
     for tag in tags:
         while True:
-            st = sh("kaggle", "kernels", "status", f"{USER}/patra-eval-{tag}")
+            try:
+                st = sh("kaggle", "kernels", "status", f"{USER}/patra-eval-{tag.replace('_', '-')}")
+            except subprocess.CalledProcessError as e:
+                st = "poll_error " + (e.stderr or "")[:200]
             print(tag, st.strip(), flush=True)
             if "complete" in st or "error" in st or "cancel" in st:
                 break
             time.sleep(60)
         out = Path("runs/eval"); out.mkdir(parents=True, exist_ok=True)
-        sh("kaggle", "kernels", "output", f"{USER}/patra-eval-{tag}", "-p", str(out))
+        sh("kaggle", "kernels", "output", f"{USER}/patra-eval-{tag.replace('_', '-')}", "-p", str(out))
+
+
+def fetch(tags):
+    out = Path("runs/eval"); out.mkdir(parents=True, exist_ok=True)
+    for tag in tags:
+        slug = f"{USER}/patra-eval-{tag.replace('_', '-')}"
+        print(tag, sh("kaggle", "kernels", "status", slug).strip(), flush=True)
+        try:
+            sh("kaggle", "kernels", "output", slug, "-p", str(out))
+        except subprocess.CalledProcessError as e:
+            print(tag, "output failed", (e.stderr or "")[:200])
 
 
 if __name__ == "__main__":
-    {"data": lambda: data(), "run": lambda: run(sys.argv[2:])}[sys.argv[1]]()
+    {"data": lambda: data(), "run": lambda: run(sys.argv[2:]), "push": lambda: run(sys.argv[2:], wait=False),
+     "fetch": lambda: fetch(sys.argv[2:])}[sys.argv[1]]()

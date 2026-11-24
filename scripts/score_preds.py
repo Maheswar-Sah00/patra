@@ -7,7 +7,7 @@ import sys
 sys.path.insert(0, ".")
 from patra.metrics import bootstrap, score_item  # noqa: E402
 
-KEYS = ["number_errors_per_100_answers", "numeric_accuracy", "abstain_recall", "over_refusal", "abstain_precision"]
+KEYS = ["number_errors_per_100_answers", "numeric_accuracy", "abstain_recall", "hard_negative_recall", "over_refusal", "abstain_precision"]
 print("| model | n | empty | " + " | ".join(KEYS) + " |")
 print("|---" * (len(KEYS) + 3) + "|")
 for path in sys.argv[1:]:

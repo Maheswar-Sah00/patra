@@ -32,6 +32,7 @@ def score_item(it: dict) -> dict:
         "abstained": abst,
         "number_error": (not abst) and (not gate.ok),
         "has_numbers": bool(gate.answer_numbers),
+        "hard_negative": bool(it.get("hard_negative")),
     }
     gold_nums = numbers(it.get("gold") or "") if it["answerable"] else []
     if it["answerable"] and gold_nums:
@@ -46,6 +47,7 @@ def summarize(scored: list[dict]) -> dict:
     answered = [s for s in scored if not s["abstained"]]
     num_items = [s for s in ans if "numeric_correct" in s]
     pred_abst = [s for s in scored if s["abstained"]]
+    hard = [s for s in una if s.get("hard_negative")]
 
     def rate(xs, key):
         return sum(1 for x in xs if x[key]) / len(xs) if xs else float("nan")
@@ -56,6 +58,7 @@ def summarize(scored: list[dict]) -> dict:
         "number_errors_per_100_answers": 100 * rate(answered, "number_error"),
         "numeric_accuracy": rate(num_items, "numeric_correct"),
         "abstain_recall": rate(una, "abstained"),  # refuses when it should
+        "hard_negative_recall": rate(hard, "abstained"),  # refuses on tempting same-topic questions
         "over_refusal": rate(ans, "abstained"),  # refuses when it should not
         "abstain_precision": (sum(1 for s in pred_abst if not s["answerable"]) / len(pred_abst)) if pred_abst else float("nan"),
     }
