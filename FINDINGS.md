@@ -107,3 +107,22 @@ Honest notes on what Adaption did well and badly on our data. These go into the 
 - SFT v2: 7,511 rows (40% refusals) = 5,755 audited Adaptive Data rows + 171 Odisha state-document rows (WCD + CMO) + 1,585 same-topic hard negatives. Runs on 4B and 2B, target win rate 0.95.
 - DPO v2: 16,006 pairs = 14,252 v1 pairs + 1,585 hard-negative pairs (chosen = refusal; rejected = a closed-book guess (171) or a borrowed answer (1,414)) + 169 state-document pairs. 4B alignment run.
 - **DPO stage lowers AutoScientist's win rate every time:** DPO v1 4B 0.677→0.651; DPO v2 4B 0.705→0.554; DPO v2 2B 0.876→0.292. Likely cause: DPO pushes towards refusing (chosen = refusal in many pairs) and the platform judge scores refusals as losses. Each alignment checkpoint keeps its SFT stage in `reference/`, so both are scored on our metrics before choosing.
+
+## 24 Nov 2026: all training rounds finished (11 models; AutoScientist win rate vs base)
+| Model | Base | Data | Win rate |
+|---|---|---|---|
+| run 1 | 4B | original rows | 0.737 |
+| run 2 | 4B | Adaptive Data rows | 0.690 |
+| run 3 | 2B | Adaptive Data rows (1 round, old 0.7 target) | 0.831 |
+| run 4 | 2B | original rows | 0.945 |
+| SFT v2 | 4B | v2 mix (hard negatives + state docs) | 0.639 |
+| SFT v2 | 2B | v2 mix | 0.965 |
+| SFT v2 + aug 1000 | 4B | v2 mix + 1,000 AutoScientist domain rows | 0.587 |
+| DPO v1 | 4B | 14,252 pairs | 0.651 |
+| DPO v2 | 4B | 16,006 pairs | 0.670 |
+| DPO v2 | 2B | 16,006 pairs (full closed-book rejects) | 0.965 |
+| Hindi / Telugu controls | 4B | translated rows | 0.636 / 0.576 |
+- Correction to the DPO note above: the DPO-stage dip can recover in the next round (DPO v2 2B: 0.876 → 0.292 → 0.965).
+- 2B models score higher win rates than 4B on every comparable pair; the judge compares each model against its own base, and the 2B base is weaker, so this is not a cross-size comparison.
+- Augmentation (1,000 generated domain rows) did not raise the 4B win rate (0.587 vs 0.639).
+- Our metrics (number errors, refusal recall, over-refusal) decide the release model; win rate is only the platform's view.

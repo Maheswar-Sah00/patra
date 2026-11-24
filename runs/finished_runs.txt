@@ -6,3 +6,6 @@ as:f7f27c27-a186-447c-83ec-c013506aa4ab telugu_4b DONE 0.576 -> models/telugu_qw
 as:0a365239-b4ad-4cc7-9c67-851c768e7c39 sftv2_2b DONE 0.9651 -> models/sftv2_qwen35_2b
 as:d1559a3a-0e76-49d2-8a36-a76f72dcea8a run4_2b_raw DONE 0.9453 -> models/run4_qwen35_2b_raw
 as:7badeda0-be7f-4f08-b3fd-369ee37b5694 sftv2_4b DONE 0.6389 -> models/sftv2_qwen35_4b
+as:de6c26da-df59-4dc3-938e-d90f289a09ef dpov2_4b DONE 0.6698 -> models/dpov2_qwen35_4b
+as:b2979ce2-f15d-4349-b5cd-787857b3cdd7 dpov2_2b DONE 0.965 -> models/dpov2_qwen35_2b
+as:39d53dc9-50f8-4d68-a0cb-96cd869b0585 sftv2_4b_aug1000 DONE 0.5868 -> models/sftv2aug_qwen35_4b
