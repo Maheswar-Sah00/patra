@@ -5,9 +5,12 @@ from pathlib import Path
 
 USER = json.load(open(Path.home() / ".kaggle" / "kaggle.json"))["username"]
 ADAPTERS = {"run1": "models/run1_qwen35_4b", "run2": "models/run2_qwen35_4b_adapted", "run3": "models/run3_qwen35_2b_adapted",
-            "dpo": "models/dpo_qwen35_4b"}
+            "dpo": "models/dpo_qwen35_4b", "hindi": "models/hindi_qwen35_4b", "telugu": "models/telugu_qwen35_4b",
+            "run4": "models/run4_qwen35_2b_raw", "v2": "models/sftv2_qwen35_4b", "v2_2b": "models/sftv2_qwen35_2b",
+            "dpo2": "models/dpov2_qwen35_4b"}
 BASES = {"base": "Qwen/Qwen3.5-4B", "run1": "Qwen/Qwen3.5-4B", "run2": "Qwen/Qwen3.5-4B", "dpo": "Qwen/Qwen3.5-4B",
-         "base2b": "Qwen/Qwen3.5-2B", "run3": "Qwen/Qwen3.5-2B"}
+         "base2b": "Qwen/Qwen3.5-2B", "run3": "Qwen/Qwen3.5-2B", "hindi": "Qwen/Qwen3.5-4B", "telugu": "Qwen/Qwen3.5-4B",
+         "run4": "Qwen/Qwen3.5-2B", "v2": "Qwen/Qwen3.5-4B", "v2_2b": "Qwen/Qwen3.5-2B", "dpo2": "Qwen/Qwen3.5-4B"}
 
 
 def sh(*a):

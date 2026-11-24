@@ -101,3 +101,8 @@ Honest notes on what Adaption did well and badly on our data. These go into the 
 - The win rate is AutoScientist's own judge against the base model on held-out rows, not our metric. Models are compared on our number-error and refusal metrics (Kaggle GPU eval), not on this column.
 - Checkpoints: LoRA r16 on `togethercomputer/Qwen3.5-4B` (same weights as Qwen/Qwen3.5-4B). The alignment checkpoint ships the DPO adapter plus a `reference/` adapter (the SFT stage).
 - A network outage (~01:29 IST) broke local polling and generation; the platform runs carried on and finished. Generators resume from checkpoints.
+- **One training run per dataset at a time:** a second `autoscientist.create` on the same dataset returns 409 `TRAINING_LAUNCH_IN_FLIGHT`. To train 4B and 2B on the same file, upload it twice (raw uploads cost no credits).
+
+## 24 Nov 2026: training mix v2 launched
+- SFT v2: 7,511 rows (40% refusals) = 5,755 audited Adaptive Data rows + 171 Odisha state-document rows (WCD + CMO) + 1,585 same-topic hard negatives. Runs on 4B and 2B, target win rate 0.95.
+- DPO v2: 16,006 pairs = 14,252 v1 pairs + 1,585 hard-negative pairs (chosen = refusal; rejected = a closed-book guess (171) or a borrowed answer (1,414)) + 169 state-document pairs. 4B alignment run.
