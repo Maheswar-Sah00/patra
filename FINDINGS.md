@@ -126,3 +126,15 @@ Honest notes on what Adaption did well and badly on our data. These go into the 
 - 2B models score higher win rates than 4B on every comparable pair; the judge compares each model against its own base, and the 2B base is weaker, so this is not a cross-size comparison.
 - Augmentation (1,000 generated domain rows) did not raise the 4B win rate (0.587 vs 0.639).
 - Our metrics (number errors, refusal recall, over-refusal) decide the release model; win rate is only the platform's view.
+
+## 24 Nov 2026: first trained model scored (Kaggle T4, val v2: 465 items = 279 answerable + 84 cross-document + 102 hard negatives)
+| Model | Number errors /100 answers | Numeric accuracy | Hard-negative refusal | Over-refusal |
+|---|---|---|---|---|
+| Patra SFT v2, Qwen3.5-**2B** | 0.7 [0.0, 1.7] | **93.3** [89.9, 96.3] | 80.4 [71.9, 88.0] | 1.4 |
+| GLM-5.2 (hosted frontier) | 0.4 [0.0, 1.1] | 92.8 [89.6, 95.9] | 97.0 [93.2, 100] | 0.7 |
+| Qwen3.8-27B | 1.1 | 90.1 | 97.0 | 0.0 |
+| Gemma-4-31B* / DeepSeek-v4-flash* | 0.0 / 1.1 | 93.3 / 91.0 | 96.1 / 100 | 0.0 / 0.4 |
+*generated the questions; biased upwards.
+- A 2B model matches frontier numeric accuracy; the remaining gap is refusing tempting same-topic questions (80% vs 97%). DPO runs target exactly that.
+- Eval check: the LoRA attaches only when Qwen3.5 is loaded as `Qwen3_5ForConditionalGeneration` (keys `model.language_model.*`); the script aborts if no non-zero lora_B tensors are found.
+- Kaggle allows 2 concurrent GPU sessions; extra pushes are silently dropped. `kaggle/queue_run.py` keeps 2 running. 2B takes ~20 min for 465 items on a T4.
