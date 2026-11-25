@@ -138,3 +138,31 @@ Honest notes on what Adaption did well and badly on our data. These go into the 
 - A 2B model matches frontier numeric accuracy; the remaining gap is refusing tempting same-topic questions (80% vs 97%). DPO runs target exactly that.
 - Eval check: the LoRA attaches only when Qwen3.5 is loaded as `Qwen3_5ForConditionalGeneration` (keys `model.language_model.*`); the script aborts if no non-zero lora_B tensors are found.
 - Kaggle allows 2 concurrent GPU sessions; extra pushes are silently dropped. `kaggle/queue_run.py` keeps 2 running. 2B takes ~20 min for 465 items on a T4.
+
+## 25 Nov 2026: full scoreboard (Kaggle T4, val v2 = 465 items: 279 answerable, 84 cross-document, 102 hard negatives)
+| Model | Number errors /100 answers | Numeric accuracy | Hard-negative refusal | Over-refusal |
+|---|---|---|---|---|
+| Qwen3.5-2B base | 20.1 [16.4, 23.7] | 78.5 | 12.7 | 1.8 |
+| 2B run 4 (original rows) | 0.6 | 91.0 | 52.9 | 0.0 |
+| 2B run 3 (Adaptive Data rows, 1 round) | 1.0 | 73.1 | 57.8 | 12.9 |
+| **2B SFT v2** | 0.7 [0.0, 1.7] | 93.3 | 80.4 | 1.4 |
+| 2B DPO v2 | 1.5 | 93.3 | 52.9 | 0.0 |
+| Qwen3.5-4B base | 2.7 [1.1, 4.8] | 78.9 | 94.1 | 9.3 |
+| 4B run 1 (original rows) | 0.0 | 94.2 | 56.9 | 0.0 |
+| 4B run 2 (Adaptive Data rows) | 1.0 | 94.6 | 79.4 | 1.1 |
+| **4B SFT v2 (release candidate)** | **0.0 [0.0, 0.0]** | **95.5 [92.6, 98.2]** | **97.1 [93.5, 100]** | **0.4** |
+| 4B SFT v2 + 1,000 augmentation rows | 1.4 | 97.3 | 89.2 | 0.0 |
+| 4B DPO v1 | 0.3 | 93.7 | 21.6 | 0.4 |
+| 4B DPO v2 | 0.0 | 95.1 | 75.5 | 1.1 |
+| GLM-5.2 (hosted frontier) | 0.4 | 92.8 | 97.0 | 0.7 |
+| Qwen3.8-27B (hosted) | 1.1 | 90.1 | 97.0 | 0.0 |
+- **Headline:** Patra SFT v2 4B matches or beats GLM-5.2 on every metric; the 2B version cuts invented numbers from 20.1 to 0.7 per 100 answers.
+- **Adaptive Data vs without (same questions):** hard-negative refusal 56.9 → 79.4 (4B), 52.9 → 80.4 (2B, with v2 mix); numbers unchanged.
+- **DPO did not beat SFT** on our metrics at either size (it lowered refusals); AutoScientist's own win rate did not predict our ranking (2B SFT v2 0.965 and DPO v2 2B 0.965 differ by 27 points on hard-negative refusal).
+- **Odia is the under-served language:** the same untrained 4B scores 88.8% numeric accuracy in Hindi, 88.9% in Telugu, 78.9% in Odia (translated copies of the same 465 items). After Patra, Odia is 95.5%. The Hindi/Telugu controls trained on Translate output reach 94.6% / 91.6%.
+- Bug fixed: Adaption Translate puts translated text in `original_prompt`/`original_completion` (the `enhanced_*` columns are empty); gold answers rebuilt from those.
+
+## 25 Nov 2026: Adaptive Data reasoning traces (76 credits) and department notices
+- reasoning_traces on the 7,511-row v2 mix: our audit kept 6,925 enhanced answers (92%); reverted 410 that dropped a gold number, 166 refusal flips, 10 invented numbers. 3,285 traces pass the number gate. v3 runs launched (4B, 2B, 4B with traces).
+- 155 notices from 10 Odisha departments: 154 are scans with no text layer. A vision-model triage (page 1 + middle page, ~300 cheap calls) found 1,453 English pages, 122 Odia, 246 mixed, despite Odia titles; a 5-page Forge pilot confirmed English. Forge only on 5 citizen-facing Odia files (132 pages), saving ~1,500 credits of English OCR.
+- Context: Odisha has required all government work in Odia since 1 Jan 2026 (CM directive), but department scans are still mostly English.

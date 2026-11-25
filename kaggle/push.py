@@ -10,10 +10,10 @@ USER = os.environ.get("KAGGLE_USERNAME") or (json.load(open(_cfg))["username"] i
 ADAPTERS = {"run1": "models/run1_qwen35_4b", "run2": "models/run2_qwen35_4b_adapted", "run3": "models/run3_qwen35_2b_adapted",
             "dpo": "models/dpo_qwen35_4b", "hindi": "models/hindi_qwen35_4b", "telugu": "models/telugu_qwen35_4b",
             "run4": "models/run4_qwen35_2b_raw", "v2": "models/sftv2_qwen35_4b", "v2_2b": "models/sftv2_qwen35_2b",
-            "dpo2": "models/dpov2_qwen35_4b", "dpo2_2b": "models/dpov2_qwen35_2b", "v2aug": "models/sftv2aug_qwen35_4b"}
+            "dpo2": "models/dpov2_qwen35_4b", "dpo2_2b": "models/dpov2_qwen35_2b", "v2aug": "models/sftv2aug_qwen35_4b", "v3": "models/sftv3_qwen35_4b", "v3_2b": "models/sftv3_qwen35_2b", "v3think": "models/sftv3think_qwen35_4b"}
 BASES = {"base": "Qwen/Qwen3.5-4B", "run1": "Qwen/Qwen3.5-4B", "run2": "Qwen/Qwen3.5-4B", "dpo": "Qwen/Qwen3.5-4B",
          "base2b": "Qwen/Qwen3.5-2B", "run3": "Qwen/Qwen3.5-2B", "hindi": "Qwen/Qwen3.5-4B", "telugu": "Qwen/Qwen3.5-4B",
-         "run4": "Qwen/Qwen3.5-2B", "v2": "Qwen/Qwen3.5-4B", "v2_2b": "Qwen/Qwen3.5-2B", "dpo2": "Qwen/Qwen3.5-4B", "dpo2_2b": "Qwen/Qwen3.5-2B", "v2aug": "Qwen/Qwen3.5-4B"}
+         "run4": "Qwen/Qwen3.5-2B", "v2": "Qwen/Qwen3.5-4B", "v2_2b": "Qwen/Qwen3.5-2B", "dpo2": "Qwen/Qwen3.5-4B", "dpo2_2b": "Qwen/Qwen3.5-2B", "base_hi": "Qwen/Qwen3.5-4B", "base_te": "Qwen/Qwen3.5-4B", "v2aug": "Qwen/Qwen3.5-4B", "v3": "Qwen/Qwen3.5-4B", "v3_2b": "Qwen/Qwen3.5-2B", "v3think": "Qwen/Qwen3.5-4B"}
 
 
 def sh(*a):
@@ -34,8 +34,9 @@ def push_dataset(slug, folder, title):
 def data():
     ev = Path("kaggle/eval_data"); ev.mkdir(exist_ok=True)
     shutil.copy("data/train/sft_val.jsonl", ev / "sft_val.jsonl")
-    if Path("data/train/val_v2.jsonl").exists():
-        shutil.copy("data/train/val_v2.jsonl", ev / "val_v2.jsonl")
+    for name in ("val_v2.jsonl", "val_v2_hi.jsonl", "val_v2_te.jsonl"):
+        if Path("data/train", name).exists():
+            shutil.copy(Path("data/train", name), ev / name)
     if Path("data/test/patra_test.jsonl").exists():
         shutil.copy("data/test/patra_test.jsonl", ev / "patra_test.jsonl")
     push_dataset("patra-eval", str(ev), "Patra eval sets")
@@ -46,8 +47,14 @@ def data():
     push_dataset("patra-lora", str(lo), "Patra LoRA adapters")
 
 
+EVAL_FILES = {"hindi": "val_v2_hi.jsonl", "telugu": "val_v2_te.jsonl", "base_hi": "val_v2_hi.jsonl",
+              "base_te": "val_v2_te.jsonl"}
+
+
 def run(tags, eval_file="val_v2.jsonl", wait=True):
+    default_eval = eval_file
     for tag in tags:
+        eval_file = EVAL_FILES.get(tag, default_eval)
         k = Path(f"kaggle/kernels/{tag}"); k.mkdir(parents=True, exist_ok=True)
         code = Path("kaggle/patra_eval.py").read_text(encoding="utf-8")
         env = (f"import os\nos.environ['PATRA_BASE']='{BASES[tag]}'\nos.environ['PATRA_TAG']='{tag}'\n"

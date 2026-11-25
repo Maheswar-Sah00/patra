@@ -1,17 +1,26 @@
-Most AI models are confident with numbers. Often too confident.
+A small AI model was getting numbers wrong in 1 of every 5 answers about Odisha government notices.
 
-Ask one about a government scheme in Odia, a language spoken by 40 million people, and it will happily answer. Sometimes the ₹ amount or the date in its answer doesn't exist in the notice it was given.
+After one week of building on Adaption: under 1 in 100. That's on par with GLM-5.2, a frontier model, from a 2B model small enough to run on a laptop.
 
-This week I started building **Patra (ପତ୍ର)** for the Adaptive Intelligence Challenge by @Adaption with @HackCulture: a small open model that reads a government notice it has never seen, answers in Odia, keeps every number exactly as written, and says "this is not in the document" instead of guessing.
+Meet Patra (ପତ୍ର), my entry for the Adaptive Intelligence Challenge by Adaption and HackCulture.
 
-What happened in week 1:
-📄 Collected 3,300+ real Odia press releases from PIB Bhubaneswar (Jan–Nov 2026), split by date, so the final test uses only notices issued *after* the training data.
-🔎 Used Adaption's Forge to read a scanned 18-page Odisha Gazette.
-🧮 Wrote a number checker in code: every number in an answer must appear in the source. Even big models told to "copy numbers exactly" invented one in 0.4% of answers; the checker caught all of them.
-🧪 5,809 training rows → Adaptive Data → AutoScientist, training now on Qwen3.5-4B.
+The problem: 40 million people speak Odia. Government notices about pensions, scholarships and crop support carry exact ₹ amounts, dates and deadlines. When an AI gets one of those wrong, someone misses a deadline or expects the wrong amount.
 
-Next: native Odia readers build the test set, then we measure number errors per 100 answers: small model vs frontier model.
+What Patra does: you give it a notice and ask a question in Odia. It answers only from that notice, keeps every number exactly as written, and says "ଏହି ତଥ୍ୟ ଦିଆଯାଇଥିବା ଦସ୍ତାବିଜରେ ନାହିଁ" ("this is not in the document") instead of guessing.
 
-If you speak Odia and want to help test it, message me.
+Week 1, built end to end on Adaption:
+📄 3,168 real Odia press releases from PIB Bhubaneswar, plus Odisha CMO and WCD documents. Adaption's Forge read Odia PDFs that a standard PDF reader turned into garbled text.
+🧮 A number checker in code: every number in an answer must appear in the notice.
+🧪 Adaptive Data, Translate and AutoScientist → 12 fine-tuned Qwen3.5 models (2B and 4B, SFT and DPO).
 
-#AdaptiveIntelligence #Adaption #HackCulture #Odia #OpenSourceAI #LowResourceLanguages
+Results on 465 held-out questions, same 2B model before vs after:
+❌ Wrong numbers: 20.1 → 0.7 per 100 answers
+✅ Numbers correct: 78.5% → 93.3% (GLM-5.2: 92.8%)
+🛑 Refusing a question the notice doesn't answer: 13% → 80%
+
+Next: native Odia readers are checking a 300-question test set from notices issued after the training data, plus closing the remaining refusal gap with DPO and running Patra fully offline.
+
+If you read Odia and want to try it, message me.
+
+@Adaption @HackCulture
+#AdaptiveIntelligence #Odia #OpenSourceAI #LowResourceLanguages #SmallModels

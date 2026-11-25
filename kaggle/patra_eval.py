@@ -86,7 +86,7 @@ def main():
             chunk = todo[b: b + BATCH]
             texts = []
             for _, it in chunk:
-                msgs = [{"role": "user", "content": build_prompt(it["document"], it["question"])}]
+                msgs = [{"role": "user", "content": it.get("prompt") or build_prompt(it["document"], it["question"])}]
                 try:
                     texts.append(tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True,
                                                          enable_thinking=False))
