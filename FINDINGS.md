@@ -166,3 +166,21 @@ Honest notes on what Adaption did well and badly on our data. These go into the 
 - reasoning_traces on the 7,511-row v2 mix: our audit kept 6,925 enhanced answers (92%); reverted 410 that dropped a gold number, 166 refusal flips, 10 invented numbers. 3,285 traces pass the number gate. v3 runs launched (4B, 2B, 4B with traces).
 - 155 notices from 10 Odisha departments: 154 are scans with no text layer. A vision-model triage (page 1 + middle page, ~300 cheap calls) found 1,453 English pages, 122 Odia, 246 mixed, despite Odia titles; a 5-page Forge pilot confirmed English. Forge only on 5 citizen-facing Odia files (132 pages), saving ~1,500 credits of English OCR.
 - Context: Odisha has required all government work in Odia since 1 Jan 2026 (CM directive), but department scans are still mostly English.
+
+## Scanned department notices (247 items, Forge-read scans, out of domain, provisional)
+
+Source: 3 genuinely Odia scanned PDFs from Odisha department sites (water O&M policy, TAC minutes, ST/SC reservation), read by Forge. No department scans were in training.
+
+| model | wrong numbers /100 | numbers correct | hard-neg refusal | over-refusal |
+|---|---|---|---|---|
+| Qwen3.5-2B base | 20.7 | 70.6 | 7.0 | 2.0 |
+| **2B SFT v2** | **0.6** | 72.9 | **82.0** | 1.4 |
+| Qwen3.5-4B base | 3.6 | 77.6 | 88.0 | 15.0 |
+| **4B SFT v2** | **0.0** | **85.9** | **92.0** | **3.4** |
+| GLM-5.2 | 1.4 | 89.4 | 100.0 | 0.7 |
+| qwen3.5-397b | 0.0 | 89.4 | 93.9 | 0.7 |
+| qwen3.8-27b | 0.0 | 91.8 | 100.0 | 0.0 |
+
+- The wrong-number gain transfers to unseen scanned notices: 2B 20.7 → 0.6, 4B 3.6 → 0.0 (GLM-5.2: 1.4).
+- 4B over-refusal drops 15.0 → 3.4; numbers correct +8.3 points.
+- Honest gap: on scans the frontier models still lead on numbers correct (89–92 vs 85.9, CIs overlap) and on hard-negative refusal (93.9–100 vs 92.0). 2B numbers-correct barely moves (70.6 → 72.9): the 2B gain here is safety (no invented numbers, refusals), not recall. Next data lever: Forge more genuinely Odia department scans into training.
