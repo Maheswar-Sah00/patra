@@ -19,3 +19,4 @@ tools/
 kaggle/lora_data/
 kaggle/eval_data/
 kaggle/kernels/
+models/gguf/

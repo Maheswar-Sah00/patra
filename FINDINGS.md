@@ -199,3 +199,9 @@ Source: 3 genuinely Odia scanned PDFs from Odisha department sites (water O&M po
 - **v3think** (trained on `<think>` reasoning traces, evaluated with thinking on, 1,024 tokens): wrong numbers 2.5/100, numbers correct 93.3, hard-neg refusal 97.1, over-refusal 1.4. Thinking restores refusals to v2's level but **introduces wrong numbers** (2.5 vs 0.0): numbers get paraphrased or recomputed in the trace and leak into the answer. It is also ~4× slower per answer.
 - **v3 on the 300 test notices:** 0.0 wrong numbers, 88.0 numbers correct (v2 94.7), hard-neg refusal 88.0 (v2 90.7), over-refusal 5.3 (v2 0.0). Confirms the validation result.
 - Release candidate stays **SFT v2 4B**. Lesson: for copy-exact grounded QA, richer answers and reasoning traces hurt; terse answers plus hard negatives win.
+
+## Offline laptop build (llama.cpp b12675, CPU only)
+
+- `convert_lora_to_gguf.py` converts the AutoScientist LoRA directly (4B: 85 MB, 2B: 44 MB, f16). Base: unsloth Qwen3.5 Q4_K_M GGUFs (4B 2.7 GB, 2B 1.3 GB). Served with `llama-server --lora`; `demo/run_offline.bat` starts the server and the app.
+- Spot check on test notices: the Q4 4B + LoRA reproduces the Kaggle fp16 answers (same numbers, same refusal).
+- Speed on this laptop (12 threads, no GPU): ~27 prompt tokens/s. A typical notice is ~1,700 tokens, so 4B takes ~60 s for the first question and 20–40 s for follow-ups (Qwen3.5's hybrid layers only allow partial prompt-cache reuse). 2B: ~22 s, but it over-refused an answerable question in the spot check.

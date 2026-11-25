@@ -37,7 +37,7 @@ def ask_model(prompt: str) -> str:
     import requests
     r = requests.post(f"{target}/v1/chat/completions", timeout=300, json={
         "model": "patra", "temperature": 0, "max_tokens": 256, "messages": [{"role": "user", "content": prompt}]})
-    return r.json()["choices"][0]["message"]["content"].strip()
+    return r.json()["choices"][0]["message"]["content"].split("</think>")[-1].strip()
 
 
 def load_examples(n: int = 12) -> dict[str, str]:
