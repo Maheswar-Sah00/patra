@@ -37,6 +37,9 @@ def data():
     for name in ("val_v2.jsonl", "val_v2_hi.jsonl", "val_v2_te.jsonl"):
         if Path("data/train", name).exists():
             shutil.copy(Path("data/train", name), ev / name)
+    for name in ("test_candidates.jsonl", "test_dept.jsonl"):
+        if Path("data/test", name).exists():
+            shutil.copy(Path("data/test", name), ev / name)
     if Path("data/test/patra_test.jsonl").exists():
         shutil.copy("data/test/patra_test.jsonl", ev / "patra_test.jsonl")
     push_dataset("patra-eval", str(ev), "Patra eval sets")
@@ -55,11 +58,14 @@ def run(tags, eval_file="val_v2.jsonl", wait=True):
     default_eval = eval_file
     for tag in tags:
         eval_file = EVAL_FILES.get(tag, default_eval)
+        src = tag
+        if tag.endswith("_t"):  # same model on the 300-question test candidates
+            src, eval_file = tag[:-2], "test_candidates.jsonl"
         k = Path(f"kaggle/kernels/{tag}"); k.mkdir(parents=True, exist_ok=True)
         code = Path("kaggle/patra_eval.py").read_text(encoding="utf-8")
-        env = (f"import os\nos.environ['PATRA_BASE']='{BASES[tag]}'\nos.environ['PATRA_TAG']='{tag}'\n"
+        env = (f"import os\nos.environ['PATRA_BASE']='{BASES[src]}'\nos.environ['PATRA_TAG']='{tag}'\n"
                f"os.environ['PATRA_EVAL']='/kaggle/input/patra-eval/{eval_file}'\n"
-               f"os.environ['PATRA_LORA']='{'' if tag.startswith('base') else '/kaggle/input/patra-lora/' + tag}'\n")
+               f"os.environ['PATRA_LORA']='{'' if src.startswith('base') else '/kaggle/input/patra-lora/' + src}'\n")
         (k / "run.py").write_text(env + code, encoding="utf-8")
         (k / "kernel-metadata.json").write_text(json.dumps({
             "id": f"{USER}/patra-eval-{tag.replace('_', '-')}", "title": f"patra-eval-{tag}", "code_file": "run.py", "language": "python",

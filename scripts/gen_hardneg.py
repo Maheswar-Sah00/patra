@@ -38,7 +38,7 @@ Return ONLY JSON: [{"question": "...", "missing_fact": "short English descriptio
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--source", choices=["pib", "cmo"], default="pib")
+    ap.add_argument("--source", choices=["pib", "cmo", "dept"], default="pib")
     ap.add_argument("--split", choices=["train", "test"], required=True)
     ap.add_argument("--n", type=int, default=100)
     ap.add_argument("--offset", type=int, default=0)
@@ -49,7 +49,9 @@ def main():
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
 
-    if a.source == "cmo":
+    if a.source == "dept":  # Forge-read scanned Odisha department notices (held out: test only)
+        pool = [{**p, "date": "2026-01-01", "title": ""} for p in json.load(open("data/raw/dept_odia_pages.json", encoding="utf-8"))]
+    elif a.source == "cmo":
         pages = json.load(open("data/raw/cmo_pages.json", encoding="utf-8"))
         pool = [{"doc_id": f"cmo-{p['file']}-{p['page']}", "prid": "cmo-" + p["file"], "date": p["date"], "url": p["url"],
                  "title": p["title"], "text": (p["title"] + chr(10) + p["text"]).strip()}
