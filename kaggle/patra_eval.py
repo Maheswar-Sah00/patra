@@ -37,6 +37,8 @@ EVAL = os.environ.get("PATRA_EVAL", "/kaggle/input/patra-eval/sft_val.jsonl")
 LORA = os.environ.get("PATRA_LORA", "")  # empty -> base model only
 TAG = os.environ.get("PATRA_TAG", "base")
 BATCH = int(os.environ.get("PATRA_BATCH", "4"))
+THINK = os.environ.get("PATRA_THINK") == "1"  # reasoning model: let it think, then strip <think>...</think>
+MAXTOK = int(os.environ.get("PATRA_MAXTOK", "1024" if THINK else "256"))
 
 ABSTAIN_OR = "ଏହି ତଥ୍ୟ ଦିଆଯାଇଥିବା ଦସ୍ତାବିଜରେ ନାହିଁ।"
 SYSTEM_OR = (
@@ -89,14 +91,15 @@ def main():
                 msgs = [{"role": "user", "content": it.get("prompt") or build_prompt(it["document"], it["question"])}]
                 try:
                     texts.append(tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True,
-                                                         enable_thinking=False))
+                                                         enable_thinking=THINK))
                 except TypeError:
                     texts.append(tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True))
             enc = tok(texts, return_tensors="pt", padding=True).to(model.device)
             with torch.no_grad():
-                gen = model.generate(**enc, max_new_tokens=256, do_sample=False, pad_token_id=tok.pad_token_id)
+                gen = model.generate(**enc, max_new_tokens=MAXTOK, do_sample=False, pad_token_id=tok.pad_token_id)
             for (i, it), g in zip(chunk, gen):
-                pred = tok.decode(g[enc["input_ids"].shape[1]:], skip_special_tokens=True).strip()
+                raw = tok.decode(g[enc["input_ids"].shape[1]:], skip_special_tokens=True).strip()
+                pred = raw.split("</think>")[-1].strip() if THINK else raw
                 f.write(json.dumps({"i": i, **it, "pred": pred, "model": f"{BASE}+{TAG}"}, ensure_ascii=False) + "\n")
             f.flush()
             print(f"{b + len(chunk)}/{len(todo)} {time.time() - t0:.0f}s", flush=True)

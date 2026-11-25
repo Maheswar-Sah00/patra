@@ -61,9 +61,12 @@ def run(tags, eval_file="val_v2.jsonl", wait=True):
         src = tag
         if tag.endswith("_t"):  # same model on the 300-question test candidates
             src, eval_file = tag[:-2], "test_candidates.jsonl"
+        elif tag.endswith("_d"):  # Forge-read scanned department notices
+            src, eval_file = tag[:-2], "test_dept.jsonl"
         k = Path(f"kaggle/kernels/{tag}"); k.mkdir(parents=True, exist_ok=True)
         code = Path("kaggle/patra_eval.py").read_text(encoding="utf-8")
-        env = (f"import os\nos.environ['PATRA_BASE']='{BASES[src]}'\nos.environ['PATRA_TAG']='{tag}'\n"
+        think = "os.environ['PATRA_THINK']='1'\n" if src.startswith("v3think") else ""
+        env = (f"import os\nos.environ['PATRA_BASE']='{BASES[src]}'\nos.environ['PATRA_TAG']='{tag}'\n" + think +
                f"os.environ['PATRA_EVAL']='/kaggle/input/patra-eval/{eval_file}'\n"
                f"os.environ['PATRA_LORA']='{'' if src.startswith('base') else '/kaggle/input/patra-lora/' + src}'\n")
         (k / "run.py").write_text(env + code, encoding="utf-8")

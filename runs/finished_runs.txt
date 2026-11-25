@@ -9,3 +9,6 @@ as:7badeda0-be7f-4f08-b3fd-369ee37b5694 sftv2_4b DONE 0.6389 -> models/sftv2_qwe
 as:de6c26da-df59-4dc3-938e-d90f289a09ef dpov2_4b DONE 0.6698 -> models/dpov2_qwen35_4b
 as:b2979ce2-f15d-4349-b5cd-787857b3cdd7 dpov2_2b DONE 0.965 -> models/dpov2_qwen35_2b
 as:39d53dc9-50f8-4d68-a0cb-96cd869b0585 sftv2_4b_aug1000 DONE 0.5868 -> models/sftv2aug_qwen35_4b
+as:7dffff8f-d03e-457d-9e2d-4b08c9d4d8b4 sftv3_2b DONE 0.9689 -> models/sftv3_qwen35_2b
+as:8213f00e-7825-4d1f-b368-f7932781e5b4 sftv3_4b DONE 0.6637 -> models/sftv3_qwen35_4b
+as:fabfd1be-590e-4a22-8085-0d4b3fc41ff0 sftv3think_4b DONE 0.6602 -> models/sftv3think_qwen35_4b
