@@ -184,3 +184,16 @@ Source: 3 genuinely Odia scanned PDFs from Odisha department sites (water O&M po
 - The wrong-number gain transfers to unseen scanned notices: 2B 20.7 → 0.6, 4B 3.6 → 0.0 (GLM-5.2: 1.4).
 - 4B over-refusal drops 15.0 → 3.4; numbers correct +8.3 points.
 - Honest gap: on scans the frontier models still lead on numbers correct (89–92 vs 85.9, CIs overlap) and on hard-negative refusal (93.9–100 vs 92.0). 2B numbers-correct barely moves (70.6 → 72.9): the 2B gain here is safety (no invented numbers, refusals), not recall. Next data lever: Forge more genuinely Odia department scans into training.
+
+## SFT v3 (Adaptive Data reasoning-enhanced answers, audited) vs SFT v2, validation 465
+
+| model | wrong numbers /100 | numbers correct | hard-neg refusal | over-refusal |
+|---|---|---|---|---|
+| 2B v2 | 0.7 | 93.3 | 80.4 | 1.4 |
+| 2B v3 | 0.6 | 95.5 | 58.8 | 1.1 |
+| 4B v2 | 0.0 | 95.5 | 97.1 | 0.4 |
+| 4B v3 | 0.4 | 91.9 | 86.3 | 5.0 |
+
+- v3 does not replace v2. On 2B it trades refusals for recall (+2.2 numbers, −21.6 hard-neg refusal); on 4B it is worse on every metric.
+- Likely cause: the reasoning-enhanced answers are longer and more explanatory, diluting the share of terse refusals the model learns from, even with the audit reverting 166 refusal flips. AutoScientist's win rate (v3 0.664 vs v2 0.639 on 4B) did not predict this: its judge rewards fuller answers, our metric rewards refusing.
+- Release candidate stays **SFT v2 4B**. v3think (traces + thinking mode) and v3 on the test set are still running.
