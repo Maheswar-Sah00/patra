@@ -1,6 +1,6 @@
 A small AI model was getting numbers wrong in 1 of every 5 answers about Odisha government notices.
 
-After one week of building on Adaption: under 1 in 100. And our 4B model now matches GLM-5.2, a frontier model, on every metric we measured.
+After one week of building on Adaption: under 1 in 100. And our 4B model now gets more numbers right than GLM-5.2, a frontier model, and never invented a number on notices it had never seen.
 
 Meet Patra (ପତ୍ର), my entry for the Adaptive Intelligence Challenge by Adaption and HackCulture.
 
@@ -17,6 +17,8 @@ Results on 465 held-out questions:
 ❌ Wrong numbers (2B, before → after): 20.1 → 0.7 per 100 answers
 ✅ Numbers correct (4B): 78.9% → 95.5% (GLM-5.2: 92.8%)
 🛑 Refusing tempting questions the notice doesn't answer (4B): 97.1% (GLM-5.2: 97.0%)
+
+Where it still trails: on scanned department letters, frontier models still refuse unanswerable questions more often (92% vs 100%). That's next week's work.
 
 Next: native Odia readers are checking a 300-question test set from notices issued after the training data, and Patra is going fully offline on a laptop.
 
