@@ -196,4 +196,6 @@ Source: 3 genuinely Odia scanned PDFs from Odisha department sites (water O&M po
 
 - v3 does not replace v2. On 2B it trades refusals for recall (+2.2 numbers, −21.6 hard-neg refusal); on 4B it is worse on every metric.
 - Likely cause: the reasoning-enhanced answers are longer and more explanatory, diluting the share of terse refusals the model learns from, even with the audit reverting 166 refusal flips. AutoScientist's win rate (v3 0.664 vs v2 0.639 on 4B) did not predict this: its judge rewards fuller answers, our metric rewards refusing.
-- Release candidate stays **SFT v2 4B**. v3think (traces + thinking mode) and v3 on the test set are still running.
+- **v3think** (trained on `<think>` reasoning traces, evaluated with thinking on, 1,024 tokens): wrong numbers 2.5/100, numbers correct 93.3, hard-neg refusal 97.1, over-refusal 1.4. Thinking restores refusals to v2's level but **introduces wrong numbers** (2.5 vs 0.0): numbers get paraphrased or recomputed in the trace and leak into the answer. It is also ~4× slower per answer.
+- **v3 on the 300 test notices:** 0.0 wrong numbers, 88.0 numbers correct (v2 94.7), hard-neg refusal 88.0 (v2 90.7), over-refusal 5.3 (v2 0.0). Confirms the validation result.
+- Release candidate stays **SFT v2 4B**. Lesson: for copy-exact grounded QA, richer answers and reasoning traces hurt; terse answers plus hard negatives win.
