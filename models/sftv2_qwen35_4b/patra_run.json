@@ -1,0 +1,29 @@
+{
+  "experiment_id": "7badeda0-be7f-4f08-b3fd-369ee37b5694",
+  "model": "Qwen/Qwen3.5-4B",
+  "training_method": "instruction",
+  "best_win_rate": 0.6389,
+  "iterations_completed": 3.0,
+  "dataset_id": "82002e61-7c13-41bb-8ffd-6f6f17704600",
+  "best_hyperparams": {
+    "training_type": "lora",
+    "n_epochs": 4.0,
+    "learning_rate": 5e-05,
+    "batch_size": "max",
+    "lora_r": 32.0,
+    "lora_alpha": 64.0,
+    "lora_dropout": 0.05,
+    "lora_trainable_modules": "k_proj,up_proj,o_proj,q_proj,down_proj,v_proj,gate_proj",
+    "lr_scheduler_type": "cosine",
+    "min_lr_ratio": 0.1,
+    "scheduler_num_cycles": 0.5,
+    "warmup_ratio": 0.1,
+    "max_grad_norm": 1.0,
+    "weight_decay": 0.01,
+    "train_on_inputs": false,
+    "dpo_beta": null,
+    "dpo_normalize_logratios_by_length": null,
+    "rpo_alpha": null,
+    "simpo_gamma": null
+  }
+}

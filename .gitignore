@@ -13,7 +13,7 @@ runs/eval/
 runs/*.log
 *.zip
 models/*.tgz
-models/*/adapter_model.safetensors
+models/**/adapter_model.safetensors
 models/*/tokenizer.json
 tools/
 kaggle/lora_data/
