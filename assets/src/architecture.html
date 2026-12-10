@@ -1,0 +1,43 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1600px;height:980px;overflow:hidden;background:#f6f7fc;font-family:"Segoe UI",sans-serif}
+h2{position:absolute;left:60px;top:28px;margin:0;font-size:40px;color:#14163d}
+h2 span{color:#ef7d1a}
+.lane{position:absolute;left:40px;width:1520px;border-radius:22px;border:2px dashed #c4c8e6}
+.lane b{position:absolute;left:22px;top:12px;font-size:20px;letter-spacing:3px;color:#7d82b8}
+.box{position:absolute;width:250px;height:130px;border-radius:18px;background:#fff;box-shadow:0 6px 18px rgba(20,22,61,.12);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-top:8px solid #3b3fa0}
+.box .t{font-size:24px;font-weight:700;color:#14163d}
+.box .s{font-size:17px;color:#5a5f8f;margin-top:6px;padding:0 14px;line-height:1.3}
+.ad{border-top-color:#ef7d1a}
+.ad .t:after{content:"ADAPTION";display:block;font-size:13px;letter-spacing:3px;color:#ef7d1a;margin-top:2px}
+.gate{border-top-color:#1f9d6b;background:#effbf5}
+svg{position:absolute;left:0;top:0}
+</style></head><body>
+<h2>Patra <span>system architecture</span></h2>
+<div class="lane" style="top:100px;height:250px"><b>1 · DATA</b></div>
+<div class="lane" style="top:380px;height:250px"><b>2 · TRAINING</b></div>
+<div class="lane" style="top:660px;height:290px"><b>3 · SERVING &amp; EVAL</b></div>
+
+<div class="box" style="left:80px;top:170px"><div class="t">Odia sources</div><div class="s">PIB Bhubaneswar · CMO Odisha · department &amp; district sites</div></div>
+<div class="box ad" style="left:440px;top:170px"><div class="t">Forge OCR</div><div class="s">PDFs &amp; scans → clean Odia text</div></div>
+<div class="box ad" style="left:800px;top:170px"><div class="t">Hosted models</div><div class="s">Q&amp;A generation, scan triage</div></div>
+<div class="box gate" style="left:1160px;top:170px"><div class="t">Number gate</div><div class="s">every number must be in the source · Odia digits · 1,00,000</div></div>
+
+<div class="box ad" style="left:1160px;top:450px"><div class="t">Adaptive Data</div><div class="s">Blueprint rewrite + code audit</div></div>
+<div class="box" style="left:800px;top:450px"><div class="t">Train set</div><div class="s">SFT rows (40% refusals, hard negatives) + DPO pairs</div></div>
+<div class="box ad" style="left:440px;top:450px"><div class="t">AutoScientist</div><div class="s">LoRA r32 on Qwen3.5-4B / 2B, SFT → DPO</div></div>
+<div class="box" style="left:80px;top:450px;border-top-color:#ef7d1a"><div class="t">Patra-4B</div><div class="s">LoRA adapter · Hugging Face · Kaggle</div></div>
+
+<div class="box" style="left:80px;top:740px"><div class="t">Citizen question</div><div class="s">+ the notice (text or scan)</div></div>
+<div class="box" style="left:440px;top:740px"><div class="t">Patra</div><div class="s">GPU, or laptop CPU via llama.cpp GGUF</div></div>
+<div class="box gate" style="left:800px;top:740px"><div class="t">Number gate</div><div class="s">answer checked against the notice</div></div>
+<div class="box" style="left:1160px;top:740px;border-top-color:#1f9d6b"><div class="t">Answer in Odia</div><div class="s">exact numbers, or "not in the document"</div></div>
+
+<svg width="1600" height="980"><defs><marker id="a" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="14" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#3b3fa0"/></marker></defs>
+<g stroke="#3b3fa0" stroke-width="4" fill="none" marker-end="url(#a)">
+<path d="M330 235 H430"/><path d="M690 235 H790"/><path d="M1050 235 H1150"/>
+<path d="M1285 300 V440"/>
+<path d="M1160 515 H1062"/><path d="M800 515 H702"/><path d="M440 515 H342"/>
+<path d="M205 580 C205 650 560 650 565 730"/>
+<path d="M330 805 H430"/><path d="M690 805 H790"/><path d="M1050 805 H1150"/>
+</g></svg>
+</body></html>
