@@ -1,5 +1,5 @@
 """Push Patra eval data/adapters to Kaggle as private datasets and run one GPU kernel per model.
-Requires ~/.kaggle/kaggle.json. Usage: python kaggle/push.py data | run <tag...>"""
+Requires ~/.kaggle/kaggle.json. Usage: python kaggle/push.py data | run <tag...> | push <tag...> | await <tag...> | fetch <tag...>"""
 import json, os, shutil, subprocess, sys, time
 from pathlib import Path
 
@@ -10,16 +10,23 @@ USER = os.environ.get("KAGGLE_USERNAME") or (json.load(open(_cfg))["username"] i
 ADAPTERS = {"run1": "models/run1_qwen35_4b", "run2": "models/run2_qwen35_4b_adapted", "run3": "models/run3_qwen35_2b_adapted",
             "dpo": "models/dpo_qwen35_4b", "hindi": "models/hindi_qwen35_4b", "telugu": "models/telugu_qwen35_4b",
             "run4": "models/run4_qwen35_2b_raw", "v2": "models/sftv2_qwen35_4b", "v2_2b": "models/sftv2_qwen35_2b",
-            "dpo2": "models/dpov2_qwen35_4b", "dpo2_2b": "models/dpov2_qwen35_2b", "v2aug": "models/sftv2aug_qwen35_4b", "v3": "models/sftv3_qwen35_4b", "v3_2b": "models/sftv3_qwen35_2b", "v3think": "models/sftv3think_qwen35_4b"}
+            "dpo2": "models/dpov2_qwen35_4b", "dpo2_2b": "models/dpov2_qwen35_2b", "v2aug": "models/sftv2aug_qwen35_4b", "v3": "models/sftv3_qwen35_4b", "v3_2b": "models/sftv3_qwen35_2b", "v3think": "models/sftv3think_qwen35_4b", "v4": "models/sftv4_qwen35_4b", "v4_2b": "models/sftv4_qwen35_2b", "v5": "models/sftv5_qwen35_4b", "v5_2b": "models/sftv5_qwen35_2b", "v6": "models/sftv6_qwen35_4b", "v6_2b": "models/sftv6_qwen35_2b"}
 BASES = {"base": "Qwen/Qwen3.5-4B", "run1": "Qwen/Qwen3.5-4B", "run2": "Qwen/Qwen3.5-4B", "dpo": "Qwen/Qwen3.5-4B",
          "base2b": "Qwen/Qwen3.5-2B", "run3": "Qwen/Qwen3.5-2B", "hindi": "Qwen/Qwen3.5-4B", "telugu": "Qwen/Qwen3.5-4B",
-         "run4": "Qwen/Qwen3.5-2B", "v2": "Qwen/Qwen3.5-4B", "v2_2b": "Qwen/Qwen3.5-2B", "dpo2": "Qwen/Qwen3.5-4B", "dpo2_2b": "Qwen/Qwen3.5-2B", "base_hi": "Qwen/Qwen3.5-4B", "base_te": "Qwen/Qwen3.5-4B", "v2aug": "Qwen/Qwen3.5-4B", "v3": "Qwen/Qwen3.5-4B", "v3_2b": "Qwen/Qwen3.5-2B", "v3think": "Qwen/Qwen3.5-4B"}
+         "run4": "Qwen/Qwen3.5-2B", "v2": "Qwen/Qwen3.5-4B", "v2_2b": "Qwen/Qwen3.5-2B", "dpo2": "Qwen/Qwen3.5-4B", "dpo2_2b": "Qwen/Qwen3.5-2B", "base_hi": "Qwen/Qwen3.5-4B", "base_te": "Qwen/Qwen3.5-4B", "v2aug": "Qwen/Qwen3.5-4B", "v3": "Qwen/Qwen3.5-4B", "v3_2b": "Qwen/Qwen3.5-2B", "v3think": "Qwen/Qwen3.5-4B", "v4": "Qwen/Qwen3.5-4B", "v4_2b": "Qwen/Qwen3.5-2B", "v5": "Qwen/Qwen3.5-4B", "v5_2b": "Qwen/Qwen3.5-2B", "v6": "Qwen/Qwen3.5-4B", "v6_2b": "Qwen/Qwen3.5-2B"}
 
 
 def sh(*a):
     a = (KAGGLE,) + a[1:] if a[0] == "kaggle" else a
     print("$", " ".join(a), flush=True)
     return subprocess.run(a, check=True, capture_output=True, text=True).stdout
+
+
+def push_kernel(k):
+    """Push one kernel; returns stdout+stderr (the CLI exits 0 even when Kaggle refuses the push)."""
+    print("$ kaggle kernels push -p", k, flush=True)
+    r = subprocess.run((KAGGLE, "kernels", "push", "-p", str(k)), capture_output=True, text=True)
+    return (r.stdout or "") + (r.stderr or "")
 
 
 def push_dataset(slug, folder, title):
@@ -74,9 +81,15 @@ def run(tags, eval_file="val_v2.jsonl", wait=True):
             "id": f"{USER}/patra-eval-{tag.replace('_', '-')}", "title": f"patra-eval-{tag}", "code_file": "run.py", "language": "python",
             "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": True,
             "dataset_sources": [f"{USER}/patra-eval", f"{USER}/patra-lora"]}))
-        sh("kaggle", "kernels", "push", "-p", str(k))
-    if not wait:
-        return
+        while "Maximum batch GPU session" in (o := push_kernel(k)):
+            print(tag, "waiting for a free GPU session slot (Kaggle allows 2)", flush=True)  # push exits 0 on this
+            time.sleep(120)
+        print(tag, o.strip()[-160:], flush=True)
+    if wait:
+        await_tags(tags)
+
+
+def await_tags(tags):
     for tag in tags:
         while True:
             try:
@@ -84,7 +97,7 @@ def run(tags, eval_file="val_v2.jsonl", wait=True):
             except subprocess.CalledProcessError as e:
                 st = "poll_error " + (e.stderr or "")[:200]
             print(tag, st.strip(), flush=True)
-            if "complete" in st or "error" in st or "cancel" in st:
+            if any(w in st.lower() for w in ("complete", "error", "cancel")):  # Kaggle reports e.g. KernelWorkerStatus.ERROR
                 break
             time.sleep(60)
         out = Path("runs/eval"); out.mkdir(parents=True, exist_ok=True)
@@ -104,4 +117,4 @@ def fetch(tags):
 
 if __name__ == "__main__":
     {"data": lambda: data(), "run": lambda: run(sys.argv[2:]), "push": lambda: run(sys.argv[2:], wait=False),
-     "fetch": lambda: fetch(sys.argv[2:])}[sys.argv[1]]()
+     "fetch": lambda: fetch(sys.argv[2:]), "await": lambda: await_tags(sys.argv[2:])}[sys.argv[1]]()

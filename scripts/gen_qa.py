@@ -132,7 +132,8 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--min-score", type=int, default=12)
-    ap.add_argument("--source", choices=["pib", "cmo", "pib_hi", "wcd", "dept"], default="pib")
+    ap.add_argument("--max-score", type=int, default=10**9, help="exclusive; e.g. 12 = only the band below the default cutoff")
+    ap.add_argument("--source", choices=["pib", "cmo", "pib_hi", "wcd", "dept", "dept_train"], default="pib")
     ap.add_argument("--offset", type=int, default=0, help="skip this many excerpts after shuffling (disjoint slices)")
     ap.add_argument("--max-tokens", type=int, default=4000)
     ap.add_argument("--out", required=True)
@@ -142,6 +143,8 @@ def main():
 
     if a.source == "dept":  # Forge-read scanned Odisha department notices (held out: test only)
         pool = [{**p, "date": "2026-01-01", "title": ""} for p in json.load(open("data/raw/dept_odia_pages.json", encoding="utf-8"))]
+    elif a.source == "dept_train":  # Forge-read department scans for TRAINING (disjoint documents, see build_dept_pages.py)
+        pool = [{**p, "date": "2026-01-01", "title": ""} for p in json.load(open("data/raw/dept_odia_pages_train.json", encoding="utf-8"))]
     elif a.source == "wcd":
         pages = json.load(open("data/raw/wcd_odia_pages.json", encoding="utf-8"))
         pool = [{"doc_id": f"wcd-{i}", "prid": f"wcd-{i // 6}", "date": "2024-04-04", "url": "https://wcd.odisha.gov.in/or/notification/circular-%26-guidelines",
@@ -175,7 +178,7 @@ def main():
     else:
         train, test = split(load_releases())
         pool = [c for r in (train if a.split == "train" else test) for c in chunks(r)]
-    pool = [c for c in pool if relevance(c) >= a.min_score]
+    pool = [c for c in pool if a.min_score <= relevance(c) < a.max_score]
     random.Random(a.seed).shuffle(pool)
     docs = pool[a.offset: a.offset + a.n]
     global MAX_TOKENS

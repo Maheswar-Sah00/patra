@@ -30,7 +30,22 @@ LISTINGS = {
     "sme": ["/or/notification/notices-circulars"],
     "stsc": ["/or/resolutions-circulars-all-data"],
     "dowr": ["/or/publication/guidelines-%26-resolutions"],
+    # Added 27 Nov 2026 (probe of other department sites with the same Drupal template)
+    "wcd": ["/or/notification/circular-%26-guidelines"],
+    "excise": ["/or/notification/circulars", "/or/notification/notices"],
+    "forest": ["/or/notification/office-orders/forest", "/or/notification/office-notifications/forest",
+               "/or/notification/office-orders/others"],
+    "works": ["/or/notification/circular-%26--office-memorandum", "/or/notification/office-order",
+              "/or/notification/notification"],
+    "sports": ["/or/notification/circular-%26--office-memorandum", "/or/notification/office-order",
+               "/or/notification/resolution"],
+    "energy": ["/or/notifications/circulars"],
+    "msme": ["/or/notification/office-order"],
+    "home": ["/or/notifications/home-office-order"],
 }
+ONLY = [d for d in sys.argv[2:]]  # optional: restrict to these departments
+if ONLY:
+    LISTINGS = {k: v for k, v in LISTINGS.items() if k in ONLY}
 SINCE = sys.argv[1] if len(sys.argv) > 1 else "2025-01-01"
 MAX_PAGES = 6
 OUT = Path("data/raw/dept")

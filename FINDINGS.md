@@ -205,3 +205,77 @@ Source: 3 genuinely Odia scanned PDFs from Odisha department sites (water O&M po
 - `convert_lora_to_gguf.py` converts the AutoScientist LoRA directly (4B: 85 MB, 2B: 44 MB, f16). Base: unsloth Qwen3.5 Q4_K_M GGUFs (4B 2.7 GB, 2B 1.3 GB). Served with `llama-server --lora`; `demo/run_offline.bat` starts the server and the app.
 - Spot check on test notices: the Q4 4B + LoRA reproduces the Kaggle fp16 answers (same numbers, same refusal).
 - Speed on this laptop (12 threads, no GPU): ~27 prompt tokens/s. A typical notice is ~1,700 tokens, so 4B takes ~60 s for the first question and 20–40 s for follow-ups (Qwen3.5's hybrid layers only allow partial prompt-cache reuse). 2B: ~22 s, but it over-refused an answerable question in the spot check.
+
+## More department scans for training (27 Nov 2026): the supply is English
+
+- Forged the 5 remaining "mixed" files from the first 10 departments (37 pages, ~42 credits): all **English bodies under an Odia letterhead** (gradation lists, EoI forms, ESI letters). 0 usable Odia pages. A 6th candidate (`panchayat/eDSearch (21).pdf`, 199 pages) was excluded unforged: it is the rural-water O&M policy, a source of the department **test** set.
+- Scraped 8 more departments (wcd, excise, forest, works, sports, energy, msme, home; 2026 notices only): 370 PDFs, 2,456 pages, all scans. Vision triage: 352 English, 18 "mixed", 0 Odia. Page-by-page triage of the 18 mixed files: **2 of 96 pages are Odia** (one Home Dept police-jurisdiction order).
+- Conclusion: despite the 1 Jan 2026 Odia-only directive, Odisha department websites publish almost no Odia body text. Department scans cannot supply Odia training data; SFT v4 with department QA was not built.
+- Rules learned: Forge only files triaged **odia**, never "mixed" (mixed = Odia header, English body). Render PDF pages sequentially: pypdfium2 is not thread-safe (79/96 pages errored when rendered in worker threads).
+
+## Synthetic scans of training excerpts through Forge (27 Nov 2026, ~990 credits)
+
+Real Odia department scans are too scarce to train on (above), so we made scans of Odia text we already have verified QA for: 1,428 training excerpts (PIB/CMO/WCD train releases; validation releases excluded), laid out by headless Chrome (Nirmala UI, correct Odia shaping), degraded (skew, blur, low DPI, JPEG, photocopy contrast, toner specks, show-through), one excerpt per page, read back by Forge (1 credit per page). Same questions and answers, the context becomes what Forge read.
+
+- **Calibration before spending:** light tier (pilot, 10 pages): Forge character similarity 0.985 (realistic Odia OCR slips: ୱ→ବ, ି→ୁ, merged conjuncts). Medium (photocopy): 0.896. Heavy v1 was illegible to a person and was recalibrated; heavy v2 was legible to a person but **Forge invented text** on it (one page came back as Vietnamese, one as Latin/Tamil noise, three as fluent but made-up Odia).
+- **Batches:** 8 × 105 pages at 30/40/30 light/medium/heavy, then (after the heavy finding) a 152-page light/medium top-up; the 9th mixed batch was cancelled before launch. 962 pages in all, no excerpt rendered twice.
+- **Code checks** (`scripts/build_scan_qa.py`): Forge rows come back unordered, so rows are assigned to pages one-to-one by trigram containment; pages below 0.8 character similarity are dropped (where invention starts); answerable rows are kept only if every answer number is still in the scan text and ≥80% of the evidence words survive.
+
+| tier | pages kept | mean similarity (matched) |
+|---|---|---|
+| light | 333 / 340 | 0.969 |
+| medium | 280 / 422 | 0.876 |
+| heavy | 39 / 250 | 0.781 |
+
+- **Kept: 2,780 rows** (1,413 answerable, 652 swap negatives, 715 hard negatives) from 652 pages; dropped 445 answers whose numbers OCR destroyed and 213 whose evidence it destroyed.
+- **Cost of the mistake:** ~211 heavy-tier pages yielded nothing (~211 credits). Lesson: calibrate every severity tier through Forge before a production batch, not only the light one.
+- **SFT v4** = v2 + these rows, nothing else changed (`build_train_v2.py --tag v4 ...`; the default run still rebuilds v2 byte for byte): 10,291 rows, 42% refusals (v2: 7,511, 40%). DPO v4: 19,097 pairs. AutoScientist runs launched for 4B and 2B with v2's settings.
+- **Credits:** 1,082 → ~0.35 today (department PDFs 42, pilot + calibration 23, scan batches ~1,017 incl. adapt).
+
+## v4 result on real department scans (29 Nov 2026): the 4B got worse
+
+Kaggle, fp16, the 247-question test set of real Forge-read department scans (`_d`), 95% bootstrap intervals in `runs/eval`:
+
+| model | numbers correct | hard-neg refusal | over-refusal | wrong numbers /100 |
+|---|---|---|---|---|
+| 4B v2 (release) | **85.9** [77.9, 92.8] | 92.0 | **3.4** | 0.0 |
+| 4B v4 (+2,780 scan rows) | 65.9 [57.0, 75.6] | 94.0 | **25.2** [18.2, 32.2] | 0.0 |
+| 2B v2 | 72.9 | 82.0 | 1.4 | 0.6 |
+| 2B v4 | 68.2 | 84.0 | 1.4 | 0.0 |
+
+- The 4B v4 refuses a quarter of answerable questions on real scans; the 2B is flat within the intervals. **v2 stays the release.**
+- Not the overall refusal share (v2 40%, v4 42%). First hypothesis: inside the scan rows half were refusals (1,413 answers vs 1,367 swap + hard negatives), so noisy OCR text became a cue to refuse.
+- **The other four evals point elsewhere: the same data improved the 2B everywhere and hurt the 4B everywhere.**
+
+| set | model | numbers correct | hard-neg refusal | over-refusal | wrong numbers /100 |
+|---|---|---|---|---|---|
+| test 300 | 4B v2 → v4 | 94.7 → 83.6 | 90.7 → 93.3 | 0.0 → 6.2 | 0.0 → 0.0 |
+| test 300 | 2B v2 → v4 | 88.0 → 90.7 | 80.0 → 89.3 | 1.8 → 0.9 | 0.4 → 0.0 |
+| val 465 | 4B v2 → v4 | 95.5 → 92.4 | 97.1 → 93.1 | 0.4 → 3.6 | 0.0 → 0.4 |
+| val 465 | 2B v2 → v4 | 93.3 → 94.6 | 80.4 → 85.3 | 1.4 → 0.4 | 0.7 → 0.0 |
+
+  If noisy text were a refusal cue, the 2B would over-refuse too; it refuses less. The 4B AutoScientist run scored low on its own judge (win rate 0.69 vs 0.97 for the 2B), so the 4B drop is more likely the run than the data. v5 retrains both; a repeat 4B run on v4 data would settle it. The 2B v4 is the best 2B so far (test hard-neg refusal 80.0 → 89.3, intervals overlap only at the edges).
+- Kaggle lessons: `kaggle kernels push` exits 0 when it refuses a push ("Maximum batch GPU session count of 2 reached"), which silently dropped 4 of 6 evals; and a kernel that starts before a new dataset version is ready mounts the old one (v4_2b_d: adapter not found). `kaggle/push.py` now retries refused pushes and has an `await` mode.
+
+## Second scan round (29 Nov 2026, ~2,498 credits): v5
+
+All usable excerpts with QA had been scanned, so new QA was generated first on PIB train excerpts never used before (relevance score 6–11 and 3–5, below the old cutoff of 12; `gen_qa.py --max-score`): gemma-4-31b-it, 2,010 excerpts, 7,740 verified pairs (97% pass the number and evidence checks; 4,242 with a number in the answer). Hosted inference cost ~0 credits.
+
+- Rendered light/medium only (no heavy) and read through Forge: c1–c4 410 pages (last old excerpts), d1–d9 1,014, e1–e9 931, r1–r2 98 re-renders of excerpts whose first scan gave nothing (`make_scans.py ... retry`). 2,453 pages, ~44 credits of adapt.
+- Forge quality on the new batches: mean character similarity 0.907–0.945 per batch; light pages kept 1,281/1,300, medium 1,297/1,824.
+- Scan rows through e9: **10,229** (6,544 answerable, 2,617 swap negatives, 1,068 hard negatives), vs 2,780 in v4. The answer share inside the scan rows rises from 51% to 64%, which tests the hypothesis above.
+- With r1–r2: **10,530 scan rows** (6,697 answerable, 2,689 swap negatives, 1,144 hard negatives); the re-renders gave 84 of 98 pages matched (mean similarity 0.90).
+- SFT v5 = v2 + all scan rows (`build_train_v2.py --tag v5 --state data/qa/train_scans_v5.jsonl --hard data/qa/hardneg_scans_v5.jsonl`): **18,041 rows, 38% refusals**; DPO v5 27,202 pairs. The v4 scan files are kept as `*_scans_v4.jsonl`.
+- AutoScientist runs launched 30 Nov 00:13 IST with v4's settings: 4B `4f3ea50f-2588-42b2-913d-440916195dcf`, 2B `8553ccdf-0c31-41e1-b794-e6cf7792683e`. Credits left: ~1.
+
+## Third scan round (30 Nov 2026, 242 credits): v6
+- r3 + r4: 238 retry pages (light/medium) of excerpts whose earlier scans gave no usable row; 205 matched (100/119, 105/119; mean similarity 0.906/0.905).
+- Scan rows 10,530 → **11,319** (7,110 answerable, 2,864 swap negatives, 1,345 hard negatives).
+- r5: 8 light pages, 8/8 matched (8 credits).
+- SFT v6: **18,871 rows (38% refusals)**, 7,132 answerable / 2,872 swap / 1,356 hard scan rows; DPO v6 28,172 pairs. Credits left: ~0.02.
+- AutoScientist runs launched 30 Nov 08:39 IST: 4B `7a3ea7cf-0d14-48a5-90d7-79973ee51cfd`, 2B `a3efd43f-5cb7-476e-b79e-b8d73411301f`.
+
+## Fourth scan round (30 Nov 2026, ~750 credits): v7
+- New QA: gemma-4-31b-it on 700 unused low-score PIB train excerpts (`--max-score 3`): 2,444 of 2,536 pairs kept, 310 with a numeric answer.
+- Forge: r6 418 retry pages (376 matched) + f1–f4 306 new pages. f5 (14 pages) was extracted but adapt failed (402, no credits): ~14 credits lost; keep a margin for adapt.
+- SFT v7: **21,064 rows (38% refusals)**; DPO v7 30,288 pairs (built before f5, which added nothing).
